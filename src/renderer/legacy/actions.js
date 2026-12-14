@@ -84,7 +84,7 @@ async function runDetect(){
   try{
     const warn=await refresh();
     const n=diffTotal(),k=buildQueue().length;
-    toast(`检测完毕：常驻活动${n?`有 ${n} 处和线上对不上`:'都对上了'}，待办 ${k} 条`);
+    toast(`检测完毕，常驻活动${n?'存在差异版本':'均为最新版本'}，目前待办事项${k}条`);
     if(warn.length)toast(warn.join('；'));
   }catch(e){toast('检测没成功：'+e.message)}
   finally{S.busy=false;$('#scan').classList.remove('on');renderAll()}
