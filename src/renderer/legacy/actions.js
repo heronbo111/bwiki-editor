@@ -23,6 +23,8 @@ const CACHE_KEY='bwiki.cache.v1';
 /* 上次补齐的修订记录单独存一份：正文请求只带回最新一条，垫着的旧记录从这里来 */
 let REVS_CACHE={};
 try{REVS_CACHE=JSON.parse(localStorage.getItem('bwiki.revs.v1')||'{}')||{}}catch{}
+/* 把主进程给的下一期预存填进页面状态 */
+function keepNext(r){NEXT.role=r.role;NEXT.weapon=r.weapon;NEXT.source=r.source;NEXT.savedAt=r.savedAt;NEXT.warnings=r.warnings||[];NEXT.checked=!!r.checked}
 /* 把读到的一整套数据填进页面状态 */
 function apply(d){
   for(const k of PAGES){
@@ -32,6 +34,7 @@ function apply(d){
   }
   ENCORE.modules=d.encore.modules;LISTS.roles=d.lists.roles;LISTS.weapons=d.lists.weapons;META.user=d.account?d.account.name:'';
   KURO.role=d.kuro.role;KURO.weapon=d.kuro.weapon;KURO.activities=d.kuro.activities;KURO.warnings=d.kuro.warnings;
+  if(d.next)keepNext(d.next);
   /* 缓存里带着上次的头像就用上；这次读回来没带就先留着，等主进程取到新的再换 */
   if(d.poolImg){POOLIMG.role=d.poolImg.role||{};POOLIMG.weapon=d.poolImg.weapon||{}}
   AION.page=d.aionPage;AION.plan=d.aion?d.aion.plan:null;AION.error=d.aionError;
@@ -114,25 +117,56 @@ function actPreview(t){
 /* 唤取：按线上的排版习惯生成 wikitext（每行一个参数，组和组之间空一行） */
 /* 名字输入框右边带个三角：点开是带筛选框的候选列表 */
 const combo=(id,kind,val)=>`<div class="combo"><input class="inp" id="${id}" value="${esc(val)}" autocomplete="off"><button class="combo-tri" type="button" data-pick="${kind}" aria-label="挑候选"><i></i></button></div>`;
-function openPoolEdit(kind){
-  const v=poolView(kind),lb5=kind==='role'?'五星角色':'五星武器',lb4=kind==='role'?'四星角色':'四星武器';
-  const body=`<div class="row g2f"><label class="field"><span>UP 开始时间</span><input class="inp" id="f-start" value="${esc(v.start)}" placeholder="2026/12/12 11:00"></label><label class="field"><span>UP 结束时间</span><input class="inp" id="f-end" value="${esc(v.end)}" placeholder="2027/1/3 9:59"></label></div>
+/* 唤取的表单：起止时间、三个池子、三个四星 */
+function poolForm(kind,v){
+  const lb5=kind==='role'?'五星角色':'五星武器',lb4=kind==='role'?'四星角色':'四星武器';
+  return `<div class="row g2f"><label class="field"><span>UP 开始时间</span><input class="inp" id="f-start" value="${esc(v.start)}" placeholder="2026/12/12 11:00"></label><label class="field"><span>UP 结束时间</span><input class="inp" id="f-end" value="${esc(v.end)}" placeholder="2027/1/3 9:59"></label></div>
   ${v.pools.map(p=>`<div class="fset"><div class="fset-t"><span>池 ${p.i}</span></div><label class="field"><span>池名</span><input class="inp" id="f-name${p.i}" value="${esc(p.name)}"></label><label class="field"><span>${lb5}</span>${combo('f-five'+p.i,kind,p.five)}</label></div>`).join('')}
   <div class="fset"><div class="fset-t"><span>四星 UP</span></div><div class="row g2f">${[0,1,2].map(j=>`<label class="field"><span>${lb4} ${j+1}</span>${combo('f-four'+j,kind,v.four[j])}</label>`).join('')}</div></div>`;
-  const foot=`<button class="btn ghost" data-act="closeDrawer"><span>取消</span></button><button class="btn pri" data-act="poolPreview" data-kind="${kind}"><i class="ico i-eye"></i><span>生成预览</span></button>`;
-  openDrawer('更新'+(kind==='role'?'角色':'武器')+'唤取',body,foot);
 }
-function poolPreview(t){
-  const kind=t.dataset.kind,v=poolView(kind);
-  const f={start:$('#f-start').value.trim(),end:$('#f-end').value.trim(),pools:v.pools.map(p=>({i:p.i,name:$('#f-name'+p.i).value.trim(),five:$('#f-five'+p.i).value.trim()})),four:[0,1,2].map(j=>$('#f-four'+j).value.trim())};
+/* 表单里填的东西读出来；缺东西、时间写不对就提示一声返回空 */
+function poolFormRead(){
+  const f={start:$('#f-start').value.trim(),end:$('#f-end').value.trim(),pools:[1,2,3].map(i=>({i,name:$('#f-name'+i).value.trim(),five:$('#f-five'+i).value.trim()})),four:[0,1,2].map(j=>$('#f-four'+j).value.trim())};
   if(!f.start||!f.end||f.pools.some(p=>!p.name||!p.five)||f.four.some(x=>!x))return toast('时间、池名、五星、四星都要填');
   const a=parseT(f.start),b=parseT(f.end);
   if(!a||!b)return toast('时间写成 2026/12/12 11:00 这种');
   if(b<=a)return toast('结束时间要晚于开始时间');
+  return f;
+}
+function openPoolEdit(kind){
+  const foot=`<button class="btn ghost" data-act="closeDrawer"><span>取消</span></button><button class="btn pri" data-act="poolPreview" data-kind="${kind}"><i class="ico i-eye"></i><span>生成预览</span></button>`;
+  openDrawer('更新'+(kind==='role'?'角色':'武器')+'唤取',poolForm(kind,poolView(kind)),foot);
+}
+function poolPreview(t){
+  const kind=t.dataset.kind,v=poolView(kind),f=poolFormRead();
+  if(!f)return;
   let s=`{{${kind==='role'?'角色轮换池':'武器轮换池'}\n|UP开始时间=${f.start}\n|UP结束时间=${f.end}\n`;
   for(const p of f.pools)s+=`\n|UP池${p.i}=${p.name}\n|${v.k5}${p.i}=${p.five}\n`;
   s+='\n';for(let j=0;j<3;j++)s+=`|${v.k4}${j+1}=${f.four[j]}\n`;
   openDiff(v.key,s+'}}','更新'+(kind==='role'?'角色':'武器')+'唤取：'+f.pools.map(p=>p.five).join(' / '));
+}
+/* 预存下一期：填好存本机，到点换期时用 */
+function openNextEdit(kind){
+  const f=nextFields(kind),v=f||{start:'',end:'',pools:[1,2,3].map(i=>({i,name:'',five:''})),four:['','','']};
+  const foot=`<button class="btn ghost" data-act="closeDrawer"><span>取消</span></button><button class="btn pri" data-act="nextSave" data-kind="${kind}"><i class="ico i-save"></i><span>存进预存</span></button>`;
+  openDrawer('预存下一期'+(kind==='role'?'角色':'武器')+'唤取',poolForm(kind,v),foot);
+}
+async function nextSave(t){
+  const kind=t.dataset.kind,f=poolFormRead();
+  if(!f)return;
+  try{
+    keepNext(await LIVE.nextSet(kind,{start:f.start,end:f.end,pools:f.pools.map(p=>({title:p.name,five:p.five})),four:f.four}));
+    closeDrawer();renderPool(kind);toast('下一期存好了');
+  }catch(e){toast(e.message)}
+}
+/* 拿预存的下一期填进页面，先看差异再提交 */
+async function nextFill(t){
+  const kind=t.dataset.kind,f=nextFields(kind),page=S.pages[kind==='role'?P_ROLE:P_WPN];
+  if(!f)return toast('还没有预存下一期');
+  try{
+    const text=await LIVE.poolText(kind,page.text,f);
+    openDiff(page.key,text,`更新${kind==='role'?'角色':'武器'}唤取：${f.pools.map(p=>p.five).join(' / ')}（预存）`);
+  }catch(e){toast(e.message)}
 }
 
 /* 逐行比两份文本：一样的行不动，不一样的标出删和加 */
@@ -278,6 +312,23 @@ const ACT={
   actPreview(t){actPreview(t)},
   editPool(t){openPoolEdit(t.dataset.kind)},
   poolPreview(t){poolPreview(t)},
+  nextEdit(t){openNextEdit(t.dataset.kind)},
+  nextSave(t){nextSave(t)},
+  nextFill(t){nextFill(t)},
+  async nextClear(t){
+    const kind=t.dataset.kind;
+    try{keepNext(await LIVE.nextClear(kind));renderPool(kind);toast('预存删掉了')}catch(e){toast(e.message)}
+  },
+  /* 去官方公告找下一期：开池前一天公告里才有 */
+  async nextCheck(t){
+    const kind=t.dataset.kind;t.disabled=true;
+    try{
+      keepNext(await LIVE.nextRefresh(KURO));
+      const f=nextFields(kind);
+      toast(NEXT.warnings.length?NEXT.warnings.join('；'):NEXT.source[kind]==='notice'?`官方公告里有下一期：${f.pools.map(p=>p.five).join(' / ')}`:f?'官方公告里还没有下一期，先用着预存的':'官方公告里还没有下一期');
+    }catch(e){toast(e.message)}
+    finally{t.disabled=false;renderPool(kind)}
+  },
   /* 拿库街区这一期填进页面，先看差异再提交 */
   async poolFill(t){
     const kind=t.dataset.kind,cmp=poolCmp(kind);

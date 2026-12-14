@@ -5,6 +5,8 @@ import path from 'node:path';
 import { AION_PAGE, planAion } from './aion';
 import { CAL_PAGE, planCal } from './calpage';
 import { fetchPools, type KuroData } from './kuro';
+import * as nextpool from './nextpool';
+import { fetchNoticePools } from './notice';
 import {
   POOL_PAGES,
   patchPool,
@@ -91,23 +93,33 @@ export async function setEnabled(on: boolean): Promise<AutoView> {
 async function syncPool(kind: PoolKind, kuro: KuroData, dryRun: boolean): Promise<string> {
   const label = `${poolLabel(kind)}轮换池`;
   const title = POOL_PAGES[kind];
-  const src = kuro[kind];
-  if (!src) return `${label}：库街区没给新一期的数据，没动`;
-  if (src.ended) return `${label}：库街区上也还是上一期，等它更新`;
+  // 库街区还没挂出新一期时，用预存的下一期；预存也没有就用官方公告里已经开池的这一期
+  const pre = nextpool.load()[kind];
+  const from = kuro[kind] && !kuro[kind].ended ? '库街区' : nextpool.started(pre) ? '预存' : '官方公告';
+  const src =
+    from === '库街区'
+      ? kuro[kind]
+      : from === '预存'
+        ? pre
+        : ((await fetchNoticePools().catch(() => null))?.[kind] ?? null);
+  if (!src || src.ended) {
+    return !kuro[kind] ? `${label}：库街区没给新一期的数据，没动` : `${label}：库街区上也还是上一期，等它更新`;
+  }
   const page = await wiki.readPage(title, 0);
   const on = readPool(page.text, kind);
   const fields = poolFields(kind, src);
   const text = patchPool(page.text, kind, fields);
-  if (text === page.text) return `${label}：和库街区一致`;
-  if (!poolExpired(on)) return `${label}：还没过期，但和库街区有出入，没动，请看一眼`;
+  if (text === page.text) return `${label}：和${from}一致`;
+  if (!poolExpired(on)) return `${label}：还没过期，但和${from}有出入，没动，请看一眼`;
   const names = fields.pools.map((p) => p.five).join(' / ');
-  if (dryRun) return `${label}：会换成 ${names}（${fields.start} → ${fields.end}）`;
+  if (dryRun) return `${label}：会换成 ${names}（${fields.start} → ${fields.end}，${from}）`;
   try {
-    await wiki.edit({ title, text, baserevid: page.revid, summary: `自动换期：${names}（库街区）` });
+    await wiki.edit({ title, text, baserevid: page.revid, summary: `自动换期：${names}（${from}）` });
   } catch (e) {
     return `${label}：没提交成：${msg(e)}`;
   }
   await wiki.purge([title]).catch(() => undefined);
+  if (from === '预存') nextpool.clear(kind);
   return `${label}：已换成 ${names}`;
 }
 
@@ -167,6 +179,8 @@ async function job(dryRun: boolean): Promise<AutoReport> {
     } catch (e) {
       lines.push(`库街区没取到：${msg(e)}`);
     }
+    // 下一期预存顺手收拾一遍：官方公告发了新的就存进来
+    lines.push(...(await nextpool.refresh(kuro)).warnings);
     if (kuro) {
       lines.push(...kuro.warnings);
       for (const kind of ['role', 'weapon'] as PoolKind[]) lines.push(await syncPool(kind, kuro, dryRun));

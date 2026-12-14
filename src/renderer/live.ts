@@ -46,6 +46,25 @@ interface KuroData {
   fetchedAt: string;
 }
 
+// 下一期卡池的预存：来源是官方公告或手动填
+interface NextView {
+  role: PoolPeriod | null;
+  weapon: PoolPeriod | null;
+  source: Record<'role' | 'weapon', 'notice' | 'manual' | ''>;
+  savedAt: Record<'role' | 'weapon', string>;
+  warnings: string[];
+  checked: boolean;
+}
+
+type NextPools = Omit<NextView, 'warnings' | 'checked'>;
+
+interface NextInput {
+  start: string;
+  end: string;
+  pools: { title: string; five: string }[];
+  four: string[];
+}
+
 // 卡池页上实际在用的头像：名字 → 图片地址
 interface PoolImages {
   role: Record<string, string>;
@@ -134,6 +153,7 @@ interface LoadResult {
   lists: { roles: [string, number, string | number][]; weapons: [string, number, string | number][] };
   account: Account | null;
   kuro: KuroData;
+  next: NextView;
   aion: AionData | null;
   aionError: string;
   auto: AutoView | null;
@@ -168,6 +188,10 @@ interface Bridge {
   encore(): Promise<LoadResult['encore']>;
   lists(): Promise<LoadResult['lists']>;
   kuro(): Promise<KuroData>;
+  next(kuro?: KuroData | null): Promise<NextView>;
+  nextRefresh(kuro?: KuroData | null): Promise<NextView>;
+  nextSet(kind: string, input: NextInput): Promise<NextPools>;
+  nextClear(kind: string): Promise<NextPools>;
   poolImages(input: { role: PoolPageInput; weapon: PoolPageInput }): Promise<PoolImages>;
   wallpaperRefresh(force: boolean): Promise<WallpaperRefresh>;
   wallpaperRemove(id: string): Promise<Wallpaper[]>;
@@ -207,6 +231,10 @@ interface Live {
   wallpaperRefresh(force: boolean): Promise<WallpaperRefresh>;
   wallpaperRemove(id: string): Promise<Wallpaper[]>;
   poolText(kind: string, text: string, fields: PoolFields): Promise<string>;
+  next(kuro?: KuroData | null): Promise<NextView>;
+  nextRefresh(kuro?: KuroData | null): Promise<NextView>;
+  nextSet(kind: string, input: NextInput): Promise<NextPools>;
+  nextClear(kind: string): Promise<NextPools>;
   aion(text: string): Promise<AionData>;
   calText(text: string): Promise<CalPlan>;
   autoGet(me?: string): Promise<AutoView>;
@@ -248,6 +276,10 @@ const LIVE: Live = {
   openLogin: loginDialog,
   showAccount,
   poolText: (kind, text, fields) => bwiki.poolText({ kind, text, fields }),
+  next: (kuro) => bwiki.next(kuro),
+  nextRefresh: (kuro) => bwiki.nextRefresh(kuro),
+  nextSet: (kind, input) => bwiki.nextSet(kind, input),
+  nextClear: (kind) => bwiki.nextClear(kind),
   poolImages: (input) => bwiki.poolImages(input),
   wallpaperRefresh: (force) => bwiki.wallpaperRefresh(force),
   wallpaperRemove: (id) => bwiki.wallpaperRemove(id),
@@ -283,20 +315,32 @@ function showAccount(me: Account | null): void {
 
 async function loadAll(): Promise<LoadResult> {
   const first = bwiki.pages();
-  const [all, encore, lists, version, kuro, auto] = await Promise.all([
+  const kuroP = bwiki.kuro().catch((e: Error) => ({
+    role: null,
+    weapon: null,
+    activities: [],
+    warnings: [`库街区没取到：${e.message}`],
+    fetchedAt: '',
+  }));
+  const [all, encore, lists, version, kuro, auto, next] = await Promise.all([
     first,
     bwiki.encore().catch((e: Error) => ({ modules: {}, warnings: [`数据源没取到：${e.message}`] })),
     bwiki.lists().catch(() => ({ roles: [], weapons: [] })),
     bwiki.version(),
-    bwiki.kuro().catch((e: Error) => ({
-      role: null,
-      weapon: null,
-      activities: [],
-      warnings: [`库街区没取到：${e.message}`],
-      fetchedAt: '',
-    })),
+    kuroP,
     // 无人值守能不能用要看登录的是谁，等账号读回来再问
     first.then((r) => bwiki.autoGet(r.account?.name ?? '')).catch(() => null),
+    // 下一期预存要拿库街区这一期来对，等它读回来再问
+    kuroP
+      .then((k) => bwiki.next(k))
+      .catch((e: Error) => ({
+        role: null,
+        weapon: null,
+        source: { role: '', weapon: '' } as NextView['source'],
+        savedAt: { role: '', weapon: '' },
+        warnings: [`下一期预存没读到：${e.message}`],
+        checked: false,
+      })),
   ]);
   // 配置页的比对要用页面正文和库街区数据，两个都齐了再做
   const aion = await bwiki
@@ -322,6 +366,7 @@ async function loadAll(): Promise<LoadResult> {
     lists,
     account: all.account,
     kuro,
+    next,
     aion: aion.v,
     aionError: aion.e,
     auto,

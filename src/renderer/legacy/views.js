@@ -26,6 +26,19 @@ function ph(kind,name){const u=(POOLIMG[kind]||{})[name];return u?`<i class="ph"
 function cmpTable(rows){
   return `<table class="ftab"><thead><tr><th>字段</th><th>线上</th><th>库街区</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.same?'':'diff'}"><td class="k"><span>${esc(r.k)}</span></td><td><span>${r.on?esc(r.on):'<em class="na">—</em>'}</span></td><td><span>${esc(r.src)}</span></td><td><span class="tag ${r.keep?'keep':r.same?'same':'dif'}">${r.keep?'沿用线上':r.same?'一致':'不一致'}</span></td></tr>`).join('')}</tbody></table>`;
 }
+/* 下一期预存：官方公告开池前一天会发出来，点一下就能存进来；也可以自己先填 */
+function renderNext(kind){
+  const f=nextFields(kind);
+  const btns=f
+    ?`<button class="btn pri sm" data-act="nextFill" data-kind="${kind}"><span>换成这一期</span></button><button class="btn sec sm" data-act="nextEdit" data-kind="${kind}"><span>改一下</span></button><button class="btn ghost sm" data-act="nextClear" data-kind="${kind}"><span>删掉</span></button>`
+    :`<button class="btn sec sm" data-act="nextEdit" data-kind="${kind}"><span>手动预存</span></button>`;
+  const body=f
+    ?`<p class="hint"><span>${esc(f.start)} → ${esc(f.end)}</span>　<span class="tag ${NEXT.source[kind]==='notice'?'same':'keep'}">${NEXT.source[kind]==='notice'?'来自官方公告':'自己填的'}</span></p>
+    <table class="ftab"><thead><tr><th>池名</th><th>五星</th><th>四星</th></tr></thead><tbody>${f.pools.map((p,i)=>`<tr><td class="k"><span>${esc(p.name)}</span></td><td><span>${esc(p.five)}</span></td><td><span${i?' class="na"':''}>${i?'同上':esc(f.four.join(' / '))}</span></td></tr>`).join('')}</tbody></table>
+    <p class="hint">到点以后，线上这一期过期了，无人值守开着就会自动换上；也可以现在就点「换成这一期」。</p>`
+    :`<div class="empty"><span>还没预存。官方公告开池前一天会发出来，点「去官方公告找」会自动填进来；想更早备好就点「手动预存」。</span></div>`;
+  return `<div class="panel mt16"><div class="panel-h"><span class="panel-t">下一期预存</span><button class="btn ghost sm" data-act="nextCheck" data-kind="${kind}"><span>去官方公告找</span></button>${btns}</div><div class="panel-b">${body}${NEXT.warnings.length?`<p class="hint"><span class="tag dif">${esc(NEXT.warnings.join('；'))}</span></p>`:''}</div></div>`;
+}
 function renderPool(kind){
   const v=poolView(kind),en=parseT(v.end),expired=!!(en&&en<NOW),w=kind==='weapon'?' w':'',cmp=poolCmp(kind);
   const fill=cmp&&cmp.diff?`<button class="btn pri sm" data-act="poolFill" data-kind="${kind}"><span>按库街区换上</span></button>`:'';
@@ -42,6 +55,7 @@ function renderPool(kind){
     ?`<div class="panel"><div class="panel-h"><span class="panel-t">库街区对照</span><span class="tag ${cmp.diff?'dif':'same'}">${cmp.diff?cmp.diff+' 处不一致':'一致'}</span></div><div class="panel-b">${cmpTable(cmp.rows)}</div></div>`
     :`<div class="panel"><div class="panel-h"><span class="panel-t">库街区对照</span></div><div class="panel-b"><div class="empty"><span>${esc(why)}</span></div></div></div>`;
   $('#view-'+kind).innerHTML=`${banner}<div class="pools">${cards}</div>
+  ${renderNext(kind)}
   <div class="row g2 mt16">${src}<div class="panel"><div class="panel-h"><span class="panel-t">线上原文</span></div><div class="panel-b"><pre class="raw">${esc(S.pages[v.key].text)}</pre></div></div></div>`;
 }
 
@@ -91,7 +105,7 @@ function autoPanel(){
   const last=st.lastCheck?`${clock(new Date(st.lastCheck))} · ${relTime(st.lastCheck)}`:'还没查过';
   return `<div class="panel"><div class="panel-h"><span class="panel-t">无人值守换期</span></div><div class="panel-b">
     <div class="sw"><span>到点自己换期</span><button class="tog${on?' on':''}" data-act="autoToggle" ${who}></button></div>
-    <p class="hint">开着以后每 10 分钟去看一次库街区：线上轮换池过期了，就自动把「角色轮换池」「武器轮换池」和 Aion 的「活动唤取配置」换成新一期，「活动日历」有出入也会跟着改，提交说明里会写「自动换期」。只动已经过期的页面，页面被别人先改过就不动。${limit}</p>
+    <p class="hint">开着以后每 10 分钟去看一次库街区：线上轮换池过期了，就自动把「角色轮换池」「武器轮换池」和 Aion 的「活动唤取配置」换成新一期，「活动日历」有出入也会跟着改，提交说明里会写「自动换期」。库街区还没挂出新一期时，用预存的下一期。只动已经过期的页面，页面被别人先改过就不动。${limit}</p>
     <dl class="kv"><dt>谁开的</dt><dd>${st.owner?esc(st.owner):'—'}</dd><dt>上次检查</dt><dd>${last}</dd><dt>结果</dt><dd>${esc(st.lastResult||'—')}</dd></dl>
     <div class="mt16"><button class="btn sec sm" data-act="autoRun"><span>现在查一次（只看不提交）</span></button></div>
     ${st.log.length?`<div class="auto-log">${st.log.slice(0,6).map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:''}
@@ -101,7 +115,7 @@ function renderSet(){
   $('#view-set').innerHTML=`<div class="set">
     ${LIVE.accountPanel()}
     ${autoPanel()}
-    <div class="panel"><div class="panel-h"><span class="panel-t">数据源</span></div><div class="panel-b"><dl class="kv"><dt>常驻四模块</dt><dd>api-v2.encore.moe（zh-Hans）</dd><dt>卡池、版本活动、活动日历</dt><dd>库街区官方 WIKI（wiki.kurobbs.com）</dd></dl></div></div>
+    <div class="panel"><div class="panel-h"><span class="panel-t">数据源</span></div><div class="panel-b"><dl class="kv"><dt>常驻四模块</dt><dd>api-v2.encore.moe（zh-Hans）</dd><dt>卡池、版本活动、活动日历</dt><dd>库街区官方 WIKI（wiki.kurobbs.com）</dd><dt>下一期卡池预存</dt><dd>官方游戏内公告（开池前一天发布）</dd></dl></div></div>
     <div class="panel"><div class="panel-h"><span class="panel-t">关于</span></div><div class="panel-b"><dl class="kv"><dt>版本</dt><dd>${esc(LIVE.version)}</dd><dt>贴图</dt><dd>鸣潮解包 UI，版权归库洛游戏所有</dd></dl></div></div>
     ${bgPanel()}
   </div>`;

@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 本文件记录本项目的更新，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### English
+
+- Added: next period pre-store on the character and weapon convene pages. The official convene notice, published the day before a pool opens, fills it in automatically; a period can also be entered by hand. Unattended mode switches to the stored period once its start time has come and the Kuro Wiki has not been updated yet.
+- Changed: the edit summary of a period switch names where the data came from (Kuro Wiki, stored period or official notice).
+
+### 中文
+
+- 新增：角色、武器唤取页的「下一期预存」。官方唤取公告开池前一天发布，会自动填进来；也可以手动填。库街区还没更新时，无人值守到点就换上预存的这一期。
+- 调整：换期的修改说明里写明数据来自哪里（库街区、预存或官方公告）。
+
 ## [0.1.0] - 2026-12-14
 
 ### English

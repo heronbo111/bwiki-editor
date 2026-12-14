@@ -7,7 +7,9 @@ import { CAL_PAGE, planCal } from './calpage';
 import { fetchLists, fetchModules } from './encore';
 import { fetchImage, readImageFile } from './image';
 import { loginWithCookie, loginWithPassword, loginWithWindow, logout, restore } from './identity';
-import { fetchPools } from './kuro';
+import { fetchPools, type KuroData } from './kuro';
+import * as nextpool from './nextpool';
+import { fetchNoticePools } from './notice';
 import { patchPool, type PoolFields, type PoolKind } from './poolpage';
 import { fetchPoolImages, type PoolPageInput } from './poolimg';
 import * as update from './update';
@@ -86,6 +88,14 @@ function register(): void {
   handle('bwiki:encore', () => fetchModules());
   handle('bwiki:lists', () => fetchLists());
   handle('bwiki:kuro', () => fetchPools());
+  // 下一期预存：页面把刚读到的库街区数据带过来，收拾预存时要用
+  handle('bwiki:next', (kuro?: KuroData | null) => nextpool.refresh(kuro));
+  handle('bwiki:next-refresh', async (kuro?: KuroData | null) => {
+    await fetchNoticePools(true);
+    return nextpool.refresh(kuro);
+  });
+  handle('bwiki:next-set', async (kind: PoolKind, input: nextpool.NextInput) => nextpool.set(kind, input));
+  handle('bwiki:next-clear', async (kind: PoolKind) => nextpool.clear(kind));
   handle('bwiki:pool-images', (input: Record<PoolKind, PoolPageInput>) => fetchPoolImages(input));
   handle('bwiki:wallpaper-refresh', (force?: boolean) => wallpapers.refresh(!!force));
   handle('bwiki:wallpaper-remove', async (id: string) => wallpapers.remove(id));

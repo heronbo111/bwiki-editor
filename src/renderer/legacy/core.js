@@ -83,11 +83,18 @@ const POOLIMG={role:{},weapon:{}};
 /* 活动日历和库街区的对照结果：主进程比好给过来 */
 let CALPLAN=null;
 let AUTO=null;
+/* 下一期卡池的预存：官方公告或手动填，启动时由 live.js 填进来 */
+const NEXT={role:null,weapon:null,source:{role:'',weapon:''},savedAt:{role:'',weapon:''},warnings:[],checked:false};
 /* 库街区的时间写法换成页面上的写法 */
 function slashTime(s){const m=String(s||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{1,2})$/);return m?`${m[1]}/${+m[2]}/${+m[3]} ${+m[4]}:${m[5]}`:''}
 /* 库街区这一期换成页面上要填的字段；它也结束了或者没取到就返回空 */
 function srcFields(kind){
   const p=KURO[kind];if(!p||p.ended)return null;
+  return{start:slashTime(p.start),end:slashTime(p.end),pools:p.pools.map(x=>({name:kind==='role'?x.title:x.five,five:x.five})),four:p.four.slice()};
+}
+/* 预存的下一期换成页面上要填的字段 */
+function nextFields(kind){
+  const p=NEXT[kind];if(!p)return null;
   return{start:slashTime(p.start),end:slashTime(p.end),pools:p.pools.map(x=>({name:kind==='role'?x.title:x.five,five:x.five})),four:p.four.slice()};
 }
 /* 线上页面和库街区逐项比 */

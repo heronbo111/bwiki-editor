@@ -25,7 +25,7 @@ BWiki Editor reads the [Wuthering Waves BWiki](https://wiki.biligame.com/wutheri
 - **Overview** — status of the four homepage pages, a to-do list of everything that is out of date, upcoming milestones and recent revisions.
 - **Permanent activities** — keeps the four rotating modes (Tower of Adversity, Hologram Tactic, Somnoire, Endless Matrix) in sync with upstream data.
 - **Activity calendar** — adds and removes rows of the version activity list.
-- **Character and weapon convene** — compares the current pools (pool names, 5-star and 4-star line-ups, start and end time) with the official Kuro Wiki and fills the page. Portraits are taken from the wiki page itself.
+- **Character and weapon convene** — compares the current pools (pool names, 5-star and 4-star line-ups, start and end time) with the official Kuro Wiki and fills the page. Portraits are taken from the wiki page itself. The next period can be stored ahead of time: the official notice, published the day before a pool opens, fills it in automatically, or you can fill it in yourself; unattended mode switches to it once its start time has come.
 - **Convene config** — keeps the JSON config of the homepage test page in sync with the current pools.
 - **Codex** — browse, edit and create weapon, echo, enemy, character and achievement entries, and upload images.
 - **Revision history** — recent revisions of the four pages, with links to the diffs.
@@ -40,9 +40,10 @@ The interface is in Chinese, matching the wiki it edits.
 | --- | --- |
 | [BWiki](https://wiki.biligame.com/wutheringwaves/) MediaWiki API | reading and editing pages, uploading files |
 | [Kuro Wiki (库街区)](https://wiki.kurobbs.com/) | current character and weapon pools, version activities, character posters |
+| [In-game notices](https://aki-gm-resources-back.aki-game.com/gamenotice/G152/76402e5b20be2c39f095a152090afddc/zh-Hans.json) | convene notices (published the day before a pool opens): pool names, line-ups and start and end time of the next period |
 | [encore.moe](https://encore.moe/) | the four permanent modes, character and weapon name lists |
 
-All three are public. No account is needed to read from them.
+All of them are public. No account is needed to read from them.
 
 ## Getting started
 
@@ -85,12 +86,14 @@ Credentials are encrypted by the operating system (Electron `safeStorage`) and k
 
 ## Unattended mode
 
-When the switch in **Settings** is on, the app checks the Kuro Wiki every 10 minutes:
+When the switch in **Settings** is on, the app checks every 10 minutes:
 
 - Once a convene period has ended on the wiki, the character and weapon convene pages and the convene config page are switched to the new period.
 - The activity calendar is updated when it differs from the Kuro Wiki.
 - A page is left alone if its period has not ended yet, or if someone else changed it first.
-- Automatic edits say so in the edit summary (`自动换期` / `活动唤取换期`).
+- Automatic edits say so in the edit summary (`自动换期` / `活动唤期`).
+
+The data for the new period comes from the Kuro Wiki first. If it has not been updated yet, the app uses the stored next period whose start time has come, and failing that the convene notice that has already opened.
 
 The switch is restricted to the maintainer's account, listed in `OWNERS` in `src/main/auto.ts`. Any signed-in account can still use **现在查一次（只看，不提交）**, which shows what would change without submitting anything.
 

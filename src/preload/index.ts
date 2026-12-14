@@ -33,6 +33,10 @@ contextBridge.exposeInMainWorld('bwiki', {
   encore: () => invoke('bwiki:encore'),
   lists: () => invoke('bwiki:lists'),
   kuro: () => invoke('bwiki:kuro'),
+  next: (kuro?: unknown) => invoke('bwiki:next', kuro),
+  nextRefresh: (kuro?: unknown) => invoke('bwiki:next-refresh', kuro),
+  nextSet: (kind: string, input: unknown) => invoke('bwiki:next-set', kind, input),
+  nextClear: (kind: string) => invoke('bwiki:next-clear', kind),
   poolImages: (input: unknown) =>
     invoke<{ role: Record<string, string>; weapon: Record<string, string> }>('bwiki:pool-images', input),
   wallpaperRefresh: (force: boolean) =>
