@@ -1,0 +1,163 @@
+// 主进程：开窗口，把页面要用的读写、登录、取数接到一起。
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import path from 'node:path';
+import { AION_PAGE, planAion } from './aion';
+import * as auto from './auto';
+import { CAL_PAGE, planCal } from './calpage';
+import { fetchLists, fetchModules } from './encore';
+import { fetchImage, readImageFile } from './image';
+import { loginWithCookie, loginWithPassword, loginWithWindow, logout, restore } from './identity';
+import { fetchPools } from './kuro';
+import { patchPool, type PoolFields, type PoolKind } from './poolpage';
+import { fetchPoolImages, type PoolPageInput } from './poolimg';
+import * as update from './update';
+import * as wallpapers from './wallpapers';
+import * as wiki from './wiki';
+
+const PAGES = ['首页/常驻活动', CAL_PAGE, '首页/角色轮换池', '首页/武器轮换池'];
+const REVISION_COUNT = 20;
+
+let main: BrowserWindow | null = null;
+let restored: Promise<unknown> = Promise.resolve();
+
+function createWindow(): void {
+  main = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 960,
+    minHeight: 600,
+    backgroundColor: '#0b0d12',
+    autoHideMenuBar: true,
+    title: 'BWiki 编辑器',
+    icon: path.join(__dirname, 'icon.ico'),
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  // 页面里点「去 BWiki 看」这类链接，交给系统默认的浏览器打开
+  main.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/(wiki\.biligame\.com|github\.com)\//.test(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  void main.loadFile(path.join(__dirname, '../renderer/index.html'));
+}
+
+type Reply = { ok: true; data: unknown } | { ok: false; message: string };
+
+// 出了错也照常回话，页面那边自己拿 message 提示
+function handle(name: string, job: (...args: any[]) => Promise<unknown>): void {
+  ipcMain.handle(name, async (_event, ...args: any[]) => {
+    try {
+      return { ok: true, data: await job(...args) } as Reply;
+    } catch (e) {
+      return { ok: false, message: e instanceof Error ? e.message : String(e) } as Reply;
+    }
+  });
+}
+
+function register(): void {
+  handle('bwiki:version', async () => app.getVersion());
+  handle('bwiki:account', async () => {
+    await restored;
+    return wiki.account();
+  });
+  handle('bwiki:login-password', (username: string, password: string) =>
+    loginWithPassword(username, password),
+  );
+  handle('bwiki:login-cookie', (cookie: string) => loginWithCookie(cookie));
+  handle('bwiki:login-window', async () => loginWithWindow(main!));
+  handle('bwiki:logout', () => logout());
+  // 对外四页和 Aion 配置页的正文一个请求读回来，顺带把登录账号带回来
+  handle('bwiki:pages', async () => {
+    const [all, account] = await Promise.all([
+      wiki.readPages([...PAGES, AION_PAGE]),
+      wiki.account(),
+    ]);
+    return { pages: Object.fromEntries(PAGES.map((t) => [t, all[t]])), aionPage: all[AION_PAGE], account };
+  });
+  // 修订记录一页一个请求，排在正文后面慢慢补，不让开头的读取等它
+  handle('bwiki:revs', async () => {
+    const out: Record<string, wiki.Revision[]> = {};
+    await Promise.all(PAGES.map(async (t) => (out[t] = await wiki.readRevisions(t, REVISION_COUNT))));
+    return out;
+  });
+  handle('bwiki:encore', () => fetchModules());
+  handle('bwiki:lists', () => fetchLists());
+  handle('bwiki:kuro', () => fetchPools());
+  handle('bwiki:pool-images', (input: Record<PoolKind, PoolPageInput>) => fetchPoolImages(input));
+  handle('bwiki:wallpaper-refresh', (force?: boolean) => wallpapers.refresh(!!force));
+  handle('bwiki:wallpaper-remove', async (id: string) => wallpapers.remove(id));
+  handle('bwiki:pool-text', async (input: { kind: PoolKind; text: string; fields: PoolFields }) =>
+    patchPool(input.text, input.kind, input.fields),
+  );
+  handle('bwiki:aion', async (text: string) => {
+    const kuro = await fetchPools();
+    return { plan: await planAion(text, kuro) };
+  });
+  handle('bwiki:cal-text', async (text: string) => planCal(text, await fetchPools()));
+  handle('bwiki:auto-get', (me?: string) => auto.view(me));
+  handle('bwiki:auto-set', async (on: boolean) => {
+    const v = await auto.setEnabled(on);
+    if (on) void auto.tick(report);
+    return v;
+  });
+  handle('bwiki:auto-run', () => auto.run(true));
+  handle('bwiki:edit', async (input: wiki.EditInput) => {
+    let result: { revid: number };
+    try {
+      result = await wiki.edit(input);
+    } catch (e) {
+      // 页面被别人先改了：不算出错，回页面一声就行
+      if (e instanceof wiki.WikiError && e.code === 'editconflict') return { conflict: true };
+      throw e;
+    }
+    await wiki.purge([input.title]).catch(() => undefined);
+    return result;
+  });
+  handle('bwiki:compare', (fromrev: number, torev: number) => wiki.compare(fromrev, torev));
+  handle('bwiki:codex-list', (kind: 'category' | 'prefix', name: string) =>
+    kind === 'category' ? wiki.categoryPages(name) : wiki.prefixPages(name),
+  );
+  handle('bwiki:page', (title: string) => wiki.readPage(title, 0));
+  handle('bwiki:images', (titles: string[]) => wiki.imageInfo(titles));
+  handle('bwiki:pick-image', async () => {
+    const picked = await dialog.showOpenDialog(main!, {
+      properties: ['openFile'],
+      filters: [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }],
+    });
+    return picked.canceled || !picked.filePaths[0] ? null : readImageFile(picked.filePaths[0]);
+  });
+  handle('bwiki:fetch-image', (url: string) => fetchImage(url));
+  handle('bwiki:upload', (name: string, bytes: Uint8Array, overwrite: boolean) =>
+    wiki.upload(name, bytes, overwrite),
+  );
+  handle('bwiki:update-check', () => update.check());
+  handle('bwiki:update-download', (url: string) => update.download(url));
+  handle('bwiki:update-install', async (file: string) => {
+    update.install(file);
+  });
+}
+
+// 无人值守查完一遍，把结果告诉页面
+function report(r: auto.AutoReport): void {
+  main?.webContents.send('bwiki:auto-event', r);
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!main) return;
+    if (main.isMinimized()) main.restore();
+    main.focus();
+  });
+  app.whenReady().then(() => {
+    register();
+    createWindow();
+    restored = restore();
+    setInterval(() => void auto.tick(report), auto.CHECK_MS);
+  });
+  app.on('window-all-closed', () => app.quit());
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>BWiki 编辑器图标</title>
+<!-- 开发时用：地址里带 size 就画那个尺寸的图标，tools/icon.mjs 拿它渲染成 PNG 再装进 icon.ico -->
+<style>
+  html, body { margin: 0; background: transparent; }
+  body { overflow: hidden; }
+  /* 按 1024 的设计稿画，再整体缩到目标尺寸 */
+  .icon {
+    position: absolute; left: 0; top: 0; width: 16em; height: 16em; font-size: 64px;
+    transform-origin: 0 0; overflow: hidden; border-radius: 3.3em;
+    background:
+      radial-gradient(60% 46% at 50% 44%, rgba(226, 182, 92, .36), rgba(226, 182, 92, 0) 72%),
+      conic-gradient(from 205deg at 50% 50%, rgba(226, 182, 92, .2), rgba(0, 0, 0, 0) 26%, rgba(226, 182, 92, .14) 50%, rgba(0, 0, 0, 0) 76%, rgba(226, 182, 92, .2)),
+      linear-gradient(166deg, #1d1709 0%, #0e0b06 54%, #050505 100%);
+    box-shadow: inset 0 0 0 .14em rgba(232, 198, 120, .78), inset 0 .1em .6em rgba(255, 236, 190, .12);
+  }
+  .icon::before { content: ''; position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255, 240, 200, .1) 0%, rgba(255, 240, 200, 0) 36%); }
+  /* 一圈细金环，像罗盘的刻度圈 */
+  .icon::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12.4em; height: 12.4em; margin: -6.2em 0 0 -6.2em; border-radius: 50%; border: .07em solid rgba(232, 198, 120, .34); box-shadow: 0 0 0 .5em rgba(232, 198, 120, .06), inset 0 0 0 .5em rgba(232, 198, 120, .06); }
+  /* 所有尺寸都是同一套：黑金底 + 一行「鸣潮 WIKI」，任务栏和桌面看到的才是一个样 */
+  .lock { position: absolute; left: 50%; top: 46%; display: flex; align-items: center; transform: translate(-50%, -50%); filter: drop-shadow(0 .14em .5em rgba(0, 0, 0, .7)) drop-shadow(0 0 .9em rgba(250, 214, 112, .34)); }
+  .lock img { display: block; width: 12.5em; }
+</style>
+</head>
+<body>
+<div class="icon" id="icon">
+  <div class="lock"><img src="mark_all.png" alt=""></div>
+</div>
+<script>
+  // 按地址里的 size 整体缩放
+  const size = Math.max(1, parseInt(new URLSearchParams(location.search).get('size') || '256', 10));
+  document.getElementById('icon').style.transform = 'scale(' + size / 1024 + ')';
+</script>
+</body>
+</html>

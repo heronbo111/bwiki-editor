@@ -1,0 +1,19 @@
+{
+  "name": "bwiki-editor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BWiki 编辑器",
+  "main": "dist/main/index.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "icon": "electron tools/icon.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "electron": "^45.7.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
