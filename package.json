@@ -2,8 +2,25 @@
   "name": "bwiki-editor",
   "version": "0.1.0",
   "private": true,
-  "description": "BWiki 编辑器",
+  "description": "Desktop editor for the Wuthering Waves BWiki homepage modules / 鸣潮 BWiki 首页模块的桌面编辑工具",
   "main": "dist/main/index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heronbo111/bwiki-editor.git"
+  },
+  "homepage": "https://github.com/heronbo111/bwiki-editor",
+  "bugs": {
+    "url": "https://github.com/heronbo111/bwiki-editor/issues"
+  },
+  "keywords": [
+    "wuthering-waves",
+    "bwiki",
+    "wiki-editor",
+    "mediawiki",
+    "electron"
+  ],
+  "author": "heronbo111",
+  "license": "MIT",
   "scripts": {
     "build": "node build.mjs",
     "start": "node build.mjs && electron .",

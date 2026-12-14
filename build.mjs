@@ -47,16 +47,6 @@ await build({
   format: 'iife',
   target: 'chrome130',
 });
-await build({
-  ...common,
-  entryPoints: [path.join(root, 'tools/probe.ts')],
-  outfile: path.join(dist, 'tools/probe.js'),
-  platform: 'node',
-  format: 'cjs',
-  target: 'node22',
-  external: ['electron'],
-});
-
 await cp(path.join(root, 'src/renderer'), path.join(dist, 'renderer'), {
   recursive: true,
   filter: (src) => !src.endsWith('live.ts') && !src.endsWith('codex.ts'),

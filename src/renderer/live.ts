@@ -306,6 +306,15 @@ async function loadAll(): Promise<LoadResult> {
   const ver = document.querySelector('.ver span');
   if (ver) ver.textContent = `v${version}`;
   setAccount(all.account);
+  if (!all.account) {
+    // 开机时机器人密码登录排在读页面后面：等它跑完再问一次账号，问到了就把顶栏改成已登录
+    void bwiki
+      .account()
+      .then((me) => {
+        if (me && !LIVE.account) setAccount(me);
+      })
+      .catch(() => undefined);
+  }
   return {
     pages: all.pages,
     aionPage: all.aionPage,
@@ -337,7 +346,7 @@ function loginDialog(): void {
   let body: string;
   let foot: string;
   if (m === 'bot') {
-    body = `<ol class="lg-steps"><li><span>去 BWiki 的机器人密码页，点「创建」，起个名字，权限勾上「编辑现有页面」「编辑受保护页面」「上传文件」。</span><a class="btn sec sm lk" href="${BOT_PAGE}" target="_blank" rel="noopener"><span>去开小机器人</span></a></li><li><span>把「用户名@机器人名」和生成的那串密码填在下面。</span></li></ol>
+    body = `<ol class="lg-steps"><li><span>去 BWiki 的机器人密码页，点「创建」，起个名字，权限勾上编辑页面、新建页面、上传文件这几项。</span><a class="btn sec sm lk" href="${BOT_PAGE}" target="_blank" rel="noopener"><span>去开小机器人</span></a></li><li><span>把「用户名@机器人名」和生成的那串密码填在下面。</span></li></ol>
       <div class="row g2f"><label class="field"><span>用户名</span><input class="inp" id="lg-name" placeholder="用户名@机器人名" autocomplete="off" spellcheck="false"></label><label class="field"><span>机器人密码</span><input class="inp" id="lg-pass" type="password" autocomplete="off"></label></div>`;
     foot = `<span class="dlg-stat">${paste}</span><button class="btn ghost" data-live="closeDlg"><span>取消</span></button><button class="btn pri" data-live="loginBot"><span>登录</span></button>`;
   } else if (m === 'win') {
