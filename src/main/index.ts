@@ -115,11 +115,7 @@ function register(): void {
   });
   handle('bwiki:cal-text', async (text: string) => planCal(text, await fetchPools()));
   handle('bwiki:auto-get', (me?: string) => auto.view(me));
-  handle('bwiki:auto-set', async (on: boolean) => {
-    const v = await auto.setEnabled(on);
-    if (on) void auto.tick(report);
-    return v;
-  });
+  handle('bwiki:auto-set', (on: boolean) => auto.setEnabled(on));
   handle('bwiki:auto-run', () => auto.run(true));
   handle('bwiki:edit', async (input: wiki.EditInput) => {
     let result: { revid: number };
@@ -181,7 +177,7 @@ if (!app.requestSingleInstanceLock()) {
     register();
     createWindow();
     restored = restore();
-    setInterval(() => void auto.tick(report), auto.CHECK_MS);
+    auto.start(report);
   });
   app.on('window-all-closed', () => app.quit());
 }

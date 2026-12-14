@@ -16,7 +16,7 @@
   var SECS = [10, 30, 60];
   var app = document.querySelector('.app');
   if (!app) return;
-  var st = { carousel: true, sec: 30, cur: 'jingran', custom: [], auto: [] };
+  var st = { carousel: true, sec: 30, cur: 'jingran', custom: [], auto: [], editing: false };
 
   // 读回上次存的状态；本机存不了就算了，这次先用默认的
   try {
@@ -95,11 +95,16 @@
   sw.innerHTML = '<button class="bg-ar prev" data-bgd="-1" aria-label="上一张背景"><i></i></button><span class="bg-dots"></span><button class="bg-ar next" data-bgd="1" aria-label="下一张背景"><i></i></button>';
   var holder = document.querySelector('.tb-right') || app;
   holder.insertBefore(sw, holder.firstChild);
+  // 图多了圆点也只留五个：当前这张在窗口里排第几就亮第几个
   function syncDots() {
-    var l = list();
-    sw.hidden = l.length < 2;
+    var l = list(), n = l.length, cur = base().id, i = 0;
+    sw.hidden = n < 2;
+    for (var k = 0; k < n; k++) if (l[k].id === cur) i = k;
+    var start = Math.max(0, Math.min(i - 2, n - 5));
     var dots = sw.querySelector('.bg-dots');
-    var html = l.map(function (x) { return '<i class="bg-dot' + (x.id === st.cur ? ' on' : '') + '" data-dot="' + x.id + '"></i>'; }).join('');
+    var html = l.slice(start, start + 5).map(function (x, k) {
+      return '<i class="bg-dot' + (start + k === i ? ' on' : '') + '" data-dot="' + x.id + '"></i>';
+    }).join('');
     if (dots.innerHTML !== html) dots.innerHTML = html;
   }
   sw.addEventListener('click', function (e) {

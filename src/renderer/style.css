@@ -342,10 +342,9 @@ em{font-style:normal}
 
 /* ---------- 设置 ---------- */
 .set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-/* 每块内容顶上对齐，说明文字贴底；关于那一块横跨两列 */
+/* 每块内容顶上对齐；按钮和上面的板块之间多留点空；关于那一块横跨两列 */
 .set .panel-b{display:flex;flex-direction:column}
-.set .panel-b>.hint{margin-top:auto;padding-top:10px}
-.set .panel-b>.mt16:last-child{margin-top:auto}
+.set .panel-b>.mt16{margin-top:24px}
 .set .span2{grid-column:1/-1}
 .kv.row{grid-template-columns:96px minmax(0,1fr) 96px minmax(0,1fr)}
 .set .field>span{color:var(--ink2)}

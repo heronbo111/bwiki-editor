@@ -409,7 +409,7 @@ function accountPanel(): string {
   if (me) {
     return `<div class="panel"><div class="panel-h"><span class="panel-t">登录</span></div><div class="panel-b"><dl class="kv"><dt>账号</dt><dd>${esc(me.name)}</dd><dt>状态</dt><dd><span class="chip ok"><i class="dot"></i><span>已登录</span></span></dd></dl><div class="mt16"><button class="btn sec sm" data-live="logout"><span>退出登录</span></button></div></div></div>`;
   }
-  return `<div class="panel"><div class="panel-h"><span class="panel-t">登录</span></div><div class="panel-b"><button class="btn pri sm" data-live="openLogin"><span>登录</span></button><p class="hint">两种办法任选：开个小机器人用密码登录，或者开登录小窗用 BWiki 账号登录。</p></div></div>`;
+  return `<div class="panel"><div class="panel-h"><span class="panel-t">登录</span></div><div class="panel-b"><button class="btn pri sm" data-live="openLogin"><span>登录</span></button></div></div>`;
 }
 
 function loginDialog(): void {

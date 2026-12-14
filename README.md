@@ -87,12 +87,14 @@ Credentials are encrypted by the operating system (Electron `safeStorage`) and k
 
 ## Unattended mode
 
-When the switch in **Settings** is on, the app checks every 10 minutes:
+When the switch in **Settings** is on, the app records the nearest end time — the two convene periods and the version activities — and checks one minute after it:
 
 - Once a convene period has ended on the wiki, the character and weapon convene pages and the convene config page are switched to the new period.
 - The activity calendar is updated when it differs from the Kuro Wiki.
 - A page is left alone if its period has not ended yet, or if someone else changed it first.
 - Automatic edits say so in the edit summary (`自动换期` / `活动唤期`).
+
+If the switch could not be made at that time — the Kuro Wiki has not posted the new period yet, the edit was rejected, or an image is still missing — the app looks again two hours later. Settings shows the next run time in **下次换期**.
 
 The data for the new period comes from the Kuro Wiki first. If it has not been updated yet, the app uses the stored next period whose start time has come, and failing that the convene notice that has already opened.
 

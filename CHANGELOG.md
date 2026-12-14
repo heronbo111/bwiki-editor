@@ -16,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Removed: the "check for new wallpapers" button. New wallpapers are still collected automatically when the app starts.
 - Changed: the to-do panel on the overview now matches the upcoming milestones panel beside it: same header line, same filled box, same height.
 - Changed: the settings page is rearranged so the panels line up: the short ones share the first row, the long ones share the second, and About spans the full width.
+- Changed: unattended mode no longer checks every 10 minutes. It records the nearest end time — the two convene periods and the version activities — and checks one minute after it; if the switch could not be made, it looks again two hours later. Settings shows the next run time.
+- Changed: the background switcher keeps five dots however many wallpapers there are, and deleting a wallpaper moved behind an Edit button in the background panel.
+- Changed: the settings page keeps one note only, the wallpaper disclaimer, and its buttons sit further from the blocks above them.
 
 ### 中文
 
@@ -26,6 +29,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 去掉：「看看有没有新图」按钮。新出的图在启动时照样自动收进来。
 - 调整：总览页的「待处理」和右边的「近期节点」做成一个样：标题线、带底色的框、高度都一样。
 - 调整：设置页重新排布，短的放第一排，长的放第二排，两两等高；「关于」横跨整行。
+- 调整：无人值守不再每 10 分钟查一次。改成记下最近的一个截止时间（两个轮换池和版本活动的结束时间），到点过 1 分钟再查；没换成的话过 2 小时再看。下次到点的时间写在设置页里。
+- 调整：背景图再多，右上角的圆点也只留五个；删图改成点背景面板的「编辑」后才出现小叉。
+- 调整：设置页只留一条说明（背景图来源声明），按钮和上面的板块之间多留了空。
 
 ## [0.1.0] - 2026-12-14
 

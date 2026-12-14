@@ -1,10 +1,10 @@
-// 无人值守：隔一会儿去看库街区，线上轮换池过期了就把两张对外页面和 Aion 配置页换成新一期，活动日历有出入就跟着改。
+// 无人值守：记下活动的截止时间，到点去看库街区，线上轮换池过期了就把两张对外页面和 Aion 配置页换成新一期，活动日历有出入就跟着改。
 import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AION_PAGE, planAion } from './aion';
 import { CAL_PAGE, planCal } from './calpage';
-import { fetchPools, type KuroData } from './kuro';
+import { beijingMs, fetchPools, type KuroData } from './kuro';
 import * as nextpool from './nextpool';
 import { fetchNoticePools } from './notice';
 import {
@@ -20,12 +20,17 @@ import * as wiki from './wiki';
 
 // 只有这些账号能开无人值守；开着的时候换成别的账号登录，线上不会被动
 const OWNERS = ['38287056'];
-export const CHECK_MS = 10 * 60 * 1000;
+const GRACE_MS = 60 * 1000; // 截止时间过了 1 分钟再动手，给库街区留出更新的时间
+const RETRY_MS = 2 * 60 * 60 * 1000; // 到点了但没换成（库街区还没挂出新一期）：过 2 小时再看
+const IDLE_MS = 12 * 60 * 60 * 1000; // 库街区上找不到还没到的截止时间：过 12 小时再问
+const MAX_WAIT_MS = 24 * 60 * 60 * 1000 - 1; // 定时器一次最多等一天，到点再接着排
 const LOG_MAX = 30;
 
 export interface AutoState {
   enabled: boolean;
   owner: string;
+  due: string; // 下次到点的时间
+  dueWhy: string; // 这个时间是怎么来的：等库街区更新、没找到截止时间、上次没跑成
   lastCheck: string;
   lastResult: string;
   log: string[];
@@ -48,13 +53,15 @@ const msg = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 const pad = (n: number): string => String(n).padStart(2, '0');
 
 function load(): AutoState {
-  const base: AutoState = { enabled: false, owner: '', lastCheck: '', lastResult: '', log: [] };
+  const base: AutoState = { enabled: false, owner: '', due: '', dueWhy: '', lastCheck: '', lastResult: '', log: [] };
   try {
     const o = JSON.parse(fs.readFileSync(file(), 'utf8').replace(/^\uFEFF/, ''));
     return {
       ...base,
       enabled: !!o.enabled,
       owner: String(o.owner ?? ''),
+      due: String(o.due ?? ''),
+      dueWhy: String(o.dueWhy ?? ''),
       lastCheck: String(o.lastCheck ?? ''),
       lastResult: String(o.lastResult ?? ''),
       log: Array.isArray(o.log) ? o.log.map(String).slice(0, LOG_MAX) : [],
@@ -87,8 +94,25 @@ export async function setEnabled(on: boolean): Promise<AutoView> {
   st.enabled = on;
   if (on) st.owner = me.name;
   save(st);
+  // 开了就先查一遍，把下次到点的时间记下来；关了就把定时器撤掉
+  if (on) void fire();
+  else disarm();
   return { state: st, allowed: true, me: me.name };
 }
+
+// 库街区上最近的一个还没到的截止时间：两个轮换池和版本活动的结束时间
+function nextEnd(kuro: KuroData): number {
+  const now = Date.now();
+  let best = 0;
+  for (const e of [kuro.role?.end, kuro.weapon?.end, ...kuro.activities.map((a) => a.end)]) {
+    const t = beijingMs(e ?? '');
+    if (t > now && (!best || t < best)) best = t;
+  }
+  return best;
+}
+
+// 这次没办成、还得再看的：库街区还没挂出新一期、提交没成、换期要用的图还缺、库街区没取到
+const WAITING = /等它更新|没给新一期|没提交成|还缺|没取到/;
 
 async function syncPool(kind: PoolKind, kuro: KuroData, dryRun: boolean): Promise<string> {
   const label = `${poolLabel(kind)}轮换池`;
@@ -163,34 +187,40 @@ async function syncCal(kuro: KuroData, dryRun: boolean): Promise<string> {
 }
 
 let running: Promise<AutoReport> | null = null;
+let planning: Promise<void> | null = null;
+let timer: NodeJS.Timeout | null = null;
+let onReport: ((report: AutoReport) => void) | null = null;
 
 async function job(dryRun: boolean): Promise<AutoReport> {
   const at = new Date().toISOString();
   const lines: string[] = [];
   const st = load();
   if (!st.enabled && !dryRun) return { at, dryRun, lines: ['无人值守没开'] };
+  let kuro: KuroData | null = null;
+  try {
+    kuro = await fetchPools(true);
+  } catch (e) {
+    lines.push(`库街区没取到：${msg(e)}`);
+  }
   const me = await wiki.account().catch(() => null);
   if (!me) lines.push('没登录，没动');
   else if (st.owner && me.name !== st.owner) lines.push(`现在登录的是 ${me.name}，不是开无人值守的 ${st.owner}，没动`);
-  else {
-    let kuro: KuroData | null = null;
-    try {
-      kuro = await fetchPools(true);
-    } catch (e) {
-      lines.push(`库街区没取到：${msg(e)}`);
-    }
+  else if (kuro) {
     // 下一期预存顺手收拾一遍：官方公告发了新的就存进来
     lines.push(...(await nextpool.refresh(kuro)).warnings);
-    if (kuro) {
-      lines.push(...kuro.warnings);
-      for (const kind of ['role', 'weapon'] as PoolKind[]) lines.push(await syncPool(kind, kuro, dryRun));
-      lines.push(await syncAion(kuro, dryRun));
-      lines.push(await syncCal(kuro, dryRun));
-    }
+    lines.push(...kuro.warnings);
+    for (const kind of ['role', 'weapon'] as PoolKind[]) lines.push(await syncPool(kind, kuro, dryRun));
+    lines.push(await syncAion(kuro, dryRun));
+    lines.push(await syncCal(kuro, dryRun));
   }
   if (!dryRun) {
     const d = new Date(at);
     const head = `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    // 没办成的过 2 小时再看；办完了就等下一个截止时间
+    const end = kuro ? nextEnd(kuro) : 0;
+    const waiting = lines.some((l) => WAITING.test(l));
+    st.due = new Date(waiting ? Date.now() + RETRY_MS : end ? end + GRACE_MS : Date.now() + IDLE_MS).toISOString();
+    st.dueWhy = waiting ? '等库街区更新' : end ? '' : '没找到截止时间';
     st.lastCheck = at;
     st.lastResult = lines.join('；');
     st.log = [`${head}　${st.lastResult}`, ...st.log].slice(0, LOG_MAX);
@@ -209,12 +239,70 @@ export function run(dryRun: boolean): Promise<AutoReport> {
   return running;
 }
 
-// 到点检查：没开就什么都不做
-export async function tick(onReport: (report: AutoReport) => void): Promise<void> {
-  if (!load().enabled) return;
-  try {
-    onReport(await run(false));
-  } catch (e) {
-    onReport({ at: new Date().toISOString(), dryRun: false, lines: [`检查没跑成：${msg(e)}`] });
+function disarm(): void {
+  if (timer) clearTimeout(timer);
+  timer = null;
+}
+
+// 把定时器拨到记下的时间上；没开就不排，没记过时间就现在去问一次
+function arm(): void {
+  disarm();
+  const st = load();
+  if (!st.enabled) return;
+  const due = Date.parse(st.due);
+  if (!due) {
+    void plan();
+    return;
   }
+  timer = setTimeout(() => void fire(), Math.max(1000, Math.min(due - Date.now(), MAX_WAIT_MS)));
+}
+
+// 到点了：查一遍，再按新记下的时间接着排
+async function fire(): Promise<void> {
+  timer = null;
+  const st = load();
+  if (!st.enabled) return;
+  // 定时器一次等不了一天，剩下的时间接着排
+  if (Date.parse(st.due) - Date.now() > 1000) {
+    arm();
+    return;
+  }
+  try {
+    onReport?.(await run(false));
+  } catch (e) {
+    // 整个没跑成：过 2 小时再试，别原地打转
+    const s = load();
+    s.due = new Date(Date.now() + RETRY_MS).toISOString();
+    s.dueWhy = '上次没跑成';
+    save(s);
+    onReport?.({ at: new Date().toISOString(), dryRun: false, lines: [`检查没跑成：${msg(e)}`] });
+  }
+  arm();
+}
+
+// 还没记过截止时间：只问库街区要一次，记下来，不提交任何东西
+function plan(): Promise<void> {
+  planning ??= (async () => {
+    const st = load();
+    if (!st.enabled) return;
+    try {
+      const end = nextEnd(await fetchPools(true));
+      st.due = new Date((end || Date.now() + IDLE_MS) + GRACE_MS).toISOString();
+      st.dueWhy = end ? '' : '没找到截止时间';
+    } catch {
+      st.due = new Date(Date.now() + RETRY_MS).toISOString();
+      st.dueWhy = '没取到截止时间';
+    }
+    save(st);
+  })().finally(() => {
+    planning = null;
+    arm();
+  });
+  return planning;
+}
+
+// 软件起来时叫一次：开着就按记下的时间接着排，已经过点了就马上补一遍
+export function start(report: (r: AutoReport) => void): void {
+  onReport = report;
+  if (load().enabled) arm();
 }

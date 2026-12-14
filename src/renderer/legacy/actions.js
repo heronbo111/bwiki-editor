@@ -2,7 +2,7 @@
 const VIEWS={dash:'总览',perm:'常驻活动',cal:'活动日历',role:'角色唤取',weapon:'武器唤取',aion:'唤取配置',codex:'图鉴',rev:'修订记录',set:'设置'};
 let PENDING=null;
 
-function go(v){S.view=v;$$('.nav-it').forEach(n=>n.classList.toggle('on',n.dataset.view===v));$$('.view').forEach(s=>s.classList.toggle('on',s.id==='view-'+v));$('#tbTitle').textContent=VIEWS[v];$('#view-'+v).scrollTop=0;if(v==='set'){reloadAuto();reloadUpd()}if(window.BG)BG.scene(v==='perm'?MOD_META[S.mod].bg:'')}
+function go(v){S.view=v;$$('.nav-it').forEach(n=>n.classList.toggle('on',n.dataset.view===v));$$('.view').forEach(s=>s.classList.toggle('on',s.id==='view-'+v));$('#tbTitle').textContent=VIEWS[v];$('#view-'+v).scrollTop=0;if(v==='set'){reloadAuto();reloadUpd()}if(window.BG){BG.scene(v==='perm'?MOD_META[S.mod].bg:'');if(v!=='set')BG.state.editing=false}}
 /* 重新问一遍无人值守的状态：谁登录着、开关能不能用 */
 async function reloadAuto(){try{AUTO=await LIVE.autoGet();renderSet()}catch{}}
 window.addEventListener('bwiki:account',reloadAuto);
@@ -387,6 +387,8 @@ const ACT={
   bgCarousel(t){const on=!t.classList.contains('on');t.classList.toggle('on',on);BG.carousel(on)},
   bgSec(t){BG.sec(+t.dataset.bsec);renderSet()},
   bgPick(t){BG.pick(t.dataset.bgid);renderSet()},
+  /* 编辑模式：图上才出现删除的小叉 */
+  bgEdit(){BG.state.editing=!BG.state.editing;renderSet()},
   bgAdd(){$('#bgFile').click()},
   bgAddUrl(){
     const v=$('#bgUrl').value.trim();
@@ -431,6 +433,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeD
   LIVE.onAuto(async r=>{
     r.lines.forEach(l=>toast(l));
     try{await refresh()}catch{}
+    await reloadAuto();
     renderAll();
   });
   go('dash');

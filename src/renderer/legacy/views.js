@@ -83,18 +83,18 @@ function renderRev(){
   const tabs=PAGES.map((k,i)=>`<span class="tab ${i===S.revTab?'on':''}" data-rtab="${i}"><span>${k.replace('首页/','')}</span><span class="n">${S.pages[k].revs.length}</span></span>`).join('');
   $('#view-rev').innerHTML=`<div class="panel"><div class="panel-h"><div class="tabs">${tabs}</div><a class="btn ghost sm lk" href="${wikiPage(k)}" target="_blank" rel="noopener"><span>在 BWiki 打开</span></a></div><div class="panel-b">${p.revs.map(r=>revHTML(r,k)).join('')}</div></div>`;
 }
-/* 背景：自带几张 + 库街区壁纸合集里新出的图（自动加的）+ 自己加的。点一下换当前图，右上角小叉删掉后两种 */
+/* 背景：自带几张 + 库街区壁纸合集里新出的图（自动加的）+ 自己加的。点一下换当前图，点「编辑」后图上才出现删除的小叉 */
 function bgPanel(){
   if(!window.BG)return '';
   const st=BG.state,cur=BG.cur().id;
   const seg=[10,30,60].map(s=>`<span class="seg-it${st.sec===s?' on':''}" data-bsec="${s}"><span>${s<60?s+' 秒':s/60+' 分钟'}</span></span>`).join('');
-  const items=BG.list().map(x=>`<div class="bg-it${x.id===cur?' on':''}" data-bgid="${x.id}" style="background-image:url(&quot;${esc(x.src)}&quot;)"><span class="nm"><span>${esc(x.name)}</span></span>${x.custom||x.auto?`<button class="xbtn" data-act="bgDel" data-bid="${x.id}" aria-label="删掉这张"><i class="ico i-close"></i></button>`:''}</div>`).join('');
-  return `<div class="panel bg-set"><div class="panel-h"><span class="panel-t">背景</span><button class="btn ghost sm" data-act="bgAdd"><span>添加图片</span></button></div><div class="panel-b">
+  const items=BG.list().map(x=>`<div class="bg-it${x.id===cur?' on':''}" data-bgid="${x.id}" style="background-image:url(&quot;${esc(x.src)}&quot;)"><span class="nm"><span>${esc(x.name)}</span></span>${st.editing&&(x.custom||x.auto)?`<button class="xbtn" data-act="bgDel" data-bid="${x.id}" aria-label="删掉这张"><i class="ico i-close"></i></button>`:''}</div>`).join('');
+  return `<div class="panel bg-set"><div class="panel-h"><span class="panel-t">背景</span><button class="btn ghost sm" data-act="bgEdit"><span>${st.editing?'完成':'编辑'}</span></button><button class="btn ghost sm" data-act="bgAdd"><span>添加图片</span></button></div><div class="panel-b">
     <div class="sw"><span>自动轮播</span><button class="tog${st.carousel?' on':''}" data-act="bgCarousel"></button></div>
     <div class="sw"><span>轮播间隔</span><span class="seg">${seg}</span></div>
     <div class="bg-list">${items}</div>
     <div class="bg-add"><input class="inp" id="bgUrl" placeholder="或者贴一个图片地址"><button class="btn sec sm" data-act="bgAddUrl"><span>添加</span></button></div>
-    <p class="hint">背景图均来源于库街区 WIKI，版权归库洛游戏所有，仅供个人学习交流使用，不得用于任何商业用途。不想要的图点右上角的小叉删掉即可，也可以自己添加图片。</p>
+    <p class="hint">背景图均来源于库街区 WIKI，版权归库洛游戏所有，仅供个人学习交流使用，不得用于任何商业用途。</p>
   </div></div>`;
 }
 /* 自动更新：三个开关 + 手动查一次。没打安装包时，自动下载和自动安装用不了 */
@@ -103,27 +103,24 @@ function updatePanel(){
   const can=UPD.packaged;
   const sw=(k,t)=>`<div class="sw"><span>${t}</span><button class="tog${UPD[k]&&(can||k==='startup')?' on':''}" data-act="updSet" data-k="${k}"${can||k==='startup'?'':' disabled'}></button></div>`;
   const last=UPD.lastCheck?`${clock(new Date(UPD.lastCheck))} · ${relTime(UPD.lastCheck)}`:'还没查过';
-  const note=can?'有新版本就按上面的开关自己下载、自己安装；「空闲」指十分钟没人动鼠标键盘，安装时软件会自己关掉。':'现在是在本机直接跑的，没有安装包，自动下载和自动安装用不了，等打了安装包再开；启动时检查新版本照常生效。';
   return `<div class="panel"><div class="panel-h"><span class="panel-t">自动更新</span></div><div class="panel-b">
     ${sw('startup','启动时检查新版本')}
     ${sw('autoDownload','有新版本自动下载')}
     ${sw('idleInstall','空闲时自动安装')}
     <div class="mt16"><button class="btn pri sm" data-live="checkUpdate"><i class="ico i-download"></i><span>检查更新</span></button>${UPD.ready?`<button class="btn sec sm" data-live="installReady"><span>现在安装</span></button>`:''}</div>
     <dl class="kv mt16"><dt>上次检查</dt><dd>${last}</dd><dt>结果</dt><dd>${esc(UPD.lastResult||'—')}</dd></dl>
-    <p class="hint">${note}</p>
   </div></div>`;
 }
 /* 无人值守：只有指定账号能开关；关着的时候也能点「现在查一次」看看会改什么 */
 function autoPanel(){
   if(!AUTO)return '';
   const st=AUTO.state,on=st.enabled,who=AUTO.allowed?'':'disabled';
-  const limit=AUTO.allowed?'':`只有指定账号能开${AUTO.me?`（现在登录的是 ${esc(AUTO.me)}）`:'（先登录）'}。`;
   const last=st.lastCheck?`${clock(new Date(st.lastCheck))} · ${relTime(st.lastCheck)}`:'还没查过';
+  const next=on&&st.due?clock(new Date(st.due))+(st.dueWhy?`（${st.dueWhy}）`:''):'—';
   return `<div class="panel"><div class="panel-h"><span class="panel-t">无人值守换期</span></div><div class="panel-b">
     <div class="sw"><span>到点自己换期</span><button class="tog${on?' on':''}" data-act="autoToggle" ${who}></button></div>
     <div class="mt16"><button class="btn sec sm" data-act="autoRun"><span>现在查一次（只看不提交）</span></button></div>
-    <dl class="kv mt16"><dt>谁开的</dt><dd>${st.owner?esc(st.owner):'—'}</dd><dt>上次检查</dt><dd>${last}</dd><dt>结果</dt><dd>${esc(st.lastResult||'—')}</dd></dl>
-    <p class="hint">开着以后每 10 分钟去看一次库街区：线上轮换池过期了，就自动把「角色轮换池」「武器轮换池」和 Aion 的「活动唤取配置」换成新一期，「活动日历」有出入也会跟着改，提交说明里会写「自动换期」。库街区还没挂出新一期时，用预存的下一期。只动已经过期的页面，页面被别人先改过就不动。${limit}</p>
+    <dl class="kv mt16"><dt>谁开的</dt><dd>${st.owner?esc(st.owner):'—'}</dd><dt>下次换期</dt><dd>${next}</dd><dt>上次检查</dt><dd>${last}</dd><dt>结果</dt><dd>${esc(st.lastResult||'—')}</dd></dl>
     ${st.log.length?`<div class="auto-log">${st.log.slice(0,6).map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:''}
   </div></div>`;
 }
