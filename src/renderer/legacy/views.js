@@ -97,11 +97,10 @@ function bgPanel(){
     <p class="hint">背景图均来源于库街区 WIKI，版权归库洛游戏所有，仅供个人学习交流使用，不得用于任何商业用途。</p>
   </div></div>`;
 }
-/* 自动更新：三个开关 + 手动查一次。没打安装包时，自动下载和自动安装用不了 */
+/* 自动更新：三个开关 + 手动查一次。开关随时能拨；没打安装包时自动下载和自动安装不会真的发生，拨好的状态留着，装了安装版就按它来 */
 function updatePanel(){
   if(!UPD)return '';
-  const can=UPD.packaged;
-  const sw=(k,t)=>`<div class="sw"><span>${t}</span><button class="tog${UPD[k]&&(can||k==='startup')?' on':''}" data-act="updSet" data-k="${k}"${can||k==='startup'?'':' disabled'}></button></div>`;
+  const sw=(k,t)=>`<div class="sw"><span>${t}</span><button class="tog${UPD[k]?' on':''}" data-act="updSet" data-k="${k}"></button></div>`;
   const last=UPD.lastCheck?`${clock(new Date(UPD.lastCheck))} · ${relTime(UPD.lastCheck)}`:'还没查过';
   return `<div class="panel"><div class="panel-h"><span class="panel-t">自动更新</span></div><div class="panel-b">
     ${sw('startup','启动时检查新版本')}
