@@ -112,8 +112,8 @@ export async function check(repo = REPO): Promise<UpdateInfo> {
     const res = await net.fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': UA },
     });
-    if (res.status === 404) throw new Error('还没有发布过版本');
-    if (!res.ok) throw new Error(`GitHub 返回了 ${res.status}`);
+    if (res.status === 404) throw new Error('还没有发布过新版本');
+    if (!res.ok) throw new Error('GitHub 没给数据');
     const d = (await res.json()) as any;
     const latest = String(d.tag_name ?? '').replace(/^v/i, '');
     const asset = (d.assets ?? []).find((a: any) => /\.exe$/i.test(a.name));
@@ -126,7 +126,7 @@ export async function check(repo = REPO): Promise<UpdateInfo> {
       notes: String(d.body ?? ''),
       packaged: app.isPackaged,
     };
-    s.lastResult = info.newer ? `有新版本 ${latest}` : `已经是最新版（${info.current}）`;
+    s.lastResult = info.newer ? `检测完毕：有新版本 ${latest}` : `检测完毕：现在用的 ${info.current} 就是最新版`;
     if (!info.newer) s.ready = '';
     return info;
   } catch (e) {
@@ -143,7 +143,7 @@ export async function download(url: string): Promise<string> {
     throw new Error('这个地址不是 GitHub 上的安装包');
   }
   const res = await net.fetch(url, { headers: { 'User-Agent': UA } });
-  if (!res.ok) throw new Error(`安装包没下下来（${res.status}）`);
+  if (!res.ok) throw new Error('安装包没下下来');
   const target = path.join(app.getPath('temp'), 'bwiki-editor-setup.exe');
   await fsp.writeFile(target, Buffer.from(await res.arrayBuffer()));
   const s = read();
@@ -163,7 +163,7 @@ export function install(onError: (message: string) => void): void {
   child.once('spawn', () => app.quit());
   child.once('error', (e) => {
     const now = read();
-    now.lastResult = `安装包打不开：${e.message}`;
+    now.lastResult = '安装包打不开，重新下一遍试试';
     write(now);
     onError(now.lastResult);
   });

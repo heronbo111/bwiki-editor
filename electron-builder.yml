@@ -1,0 +1,18 @@
+# 打包成 Windows 安装包用：双击就装，不需要管理员权限，装在当前用户目录里。
+appId: com.heronbo.bwiki-editor
+productName: BWiki 编辑器
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+win:
+  icon: build/icon.ico
+  target:
+    - nsis
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: bwiki-editor-${version}-setup.exe
+  shortcutName: BWiki 编辑器
+  uninstallDisplayName: BWiki 编辑器

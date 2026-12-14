@@ -78,9 +78,7 @@ export async function loginWithPassword(username: string, password: string): Pro
   if (d.login?.result !== 'Success') {
     await clearCookies();
     const reason = String(d.login?.reason ?? '');
-    throw new Error(
-      /Incorrect username or password/i.test(reason) ? '用户名或机器人密码不对' : reason || '登录没成功',
-    );
+    throw new Error(/Incorrect username or password/i.test(reason) ? '用户名或机器人密码不对' : '登录没成功');
   }
   const me = await account();
   if (!me) {

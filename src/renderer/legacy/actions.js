@@ -83,7 +83,8 @@ async function runDetect(){
   S.busy=true;$('#scan').classList.add('on');
   try{
     const warn=await refresh();
-    toast(`检测完成：常驻四模块${diffTotal()?'有 '+diffTotal()+' 处不一致':'全部一致'}，${buildQueue().length} 条待办`);
+    const n=diffTotal(),k=buildQueue().length;
+    toast(`检测完毕：常驻活动${n?`有 ${n} 处和线上对不上`:'都对上了'}，待办 ${k} 条`);
     if(warn.length)toast(warn.join('；'));
   }catch(e){toast('检测没成功：'+e.message)}
   finally{S.busy=false;$('#scan').classList.remove('on');renderAll()}
@@ -111,9 +112,9 @@ function actForm(r){
 }
 function actPreview(t){
   const name=$('#a-name').value.trim(),start=$('#a-start').value.trim(),end=$('#a-end').value.trim(),i=+t.dataset.i;
-  if(!name||!start)return toast('活动名和开始时间要填');
-  if(!parseT(start))return toast('开始时间写成 2026/12/12 11:00 这种');
-  if(end&&!parseT(end))return toast('结束时间写成 2026/12/21 3:59 这种');
+  if(!name||!start)return toast('活动名和开始时间还没填');
+  if(!parseT(start))return toast('开始时间填得不对，照这个写：2026/12/12 11:00');
+  if(end&&!parseT(end))return toast('结束时间填得不对，照这个写：2026/12/21 3:59');
   const rows=calRows(),next=i<0?[...rows,{i:rows.length,name,start,end}]:rows.map(r=>r.i===i?{...r,name,start,end}:r);
   openDiff(P_CAL,calText(next),i<0?'新增活动：'+name:'修改活动：'+name);
 }
@@ -131,9 +132,9 @@ function poolForm(kind,v){
 /* 表单里填的东西读出来；缺东西、时间写不对就提示一声返回空 */
 function poolFormRead(){
   const f={start:$('#f-start').value.trim(),end:$('#f-end').value.trim(),pools:[1,2,3].map(i=>({i,name:$('#f-name'+i).value.trim(),five:$('#f-five'+i).value.trim()})),four:[0,1,2].map(j=>$('#f-four'+j).value.trim())};
-  if(!f.start||!f.end||f.pools.some(p=>!p.name||!p.five)||f.four.some(x=>!x))return toast('时间、池名、五星、四星都要填');
+  if(!f.start||!f.end||f.pools.some(p=>!p.name||!p.five)||f.four.some(x=>!x))return toast('还有没填的：时间、池名、五星、四星都要填');
   const a=parseT(f.start),b=parseT(f.end);
-  if(!a||!b)return toast('时间写成 2026/12/12 11:00 这种');
+  if(!a||!b)return toast('时间填得不对，照这个写：2026/12/12 11:00');
   if(b<=a)return toast('结束时间要晚于开始时间');
   return f;
 }
@@ -193,7 +194,7 @@ function fold(d){
 }
 /* 提交预览：page 是要改的那一页（标题、版本号、线上原文），reload 是提交后怎么把线上最新内容读回来 */
 function openDiffFor(page,newText,summary,reload){
-  if(newText===page.text)return toast('没有改动');
+  if(newText===page.text)return toast('和线上一模一样，不用提交');
   const d=fold(diffLines(page.text.split('\n'),newText.split('\n')));
   const add=d.filter(l=>l.t==='+').length,del=d.filter(l=>l.t==='-').length;
   const body=d.map(l=>l.gap?`<div class="ln gap"><span class="no">⋯</span><span>${l.gap} 行没动</span></div>`:`<div class="ln ${l.t==='+'?'add':l.t==='-'?'del':''}"><span class="no">${l.t==='='?'':l.t}</span><span>${esc(l.s)||' '}</span></div>`).join('');
@@ -214,8 +215,8 @@ async function commit(){
     closeModal();closeDrawer();
     await reload();
     // 页面被别人先改了：已经重新读了一遍，让人对着新内容再改一次
-    if(r.conflict)toast('页面刚被别人改过，已经重新读了一遍，请再改一次');
-    else toast('已提交到 BWiki');
+    if(r.conflict)toast('页面刚被别人改过，已经重新读了一遍，请重新改一次再提交');
+    else toast('已经提交到 BWiki');
   }catch(e){
     try{await reload()}catch{}
     toast(e.message);
@@ -300,11 +301,11 @@ async function bgFiles(e){
   let ok=0,full=false;
   for(const f of files){
     if(!f.type.startsWith('image/'))continue;
-    let src;try{src=await readImage(f)}catch{toast('这张读不了：'+f.name);continue}
+    let src;try{src=await readImage(f)}catch{toast('这张图打不开：'+f.name);continue}
     if(BG.add((f.name.replace(/\.[^.]+$/,'')||'自选图片').slice(0,24),src))ok++;else{full=true;break}
   }
   if(ok)renderSet();
-  toast(full?'存不下了，先删掉几张再试':ok?`加了 ${ok} 张，已换成最后一张`:'没挑到图片');
+  toast(full?'存不下了，先到背景里删掉几张再试':ok?`加了 ${ok} 张，已经换成最后一张`:'没挑到图片文件');
 }
 
 const ACT={
@@ -329,7 +330,7 @@ const ACT={
     try{
       keepNext(await LIVE.nextRefresh(KURO));
       const f=nextFields(kind);
-      toast(NEXT.warnings.length?NEXT.warnings.join('；'):NEXT.source[kind]==='notice'?`官方公告里有下一期：${f.pools.map(p=>p.five).join(' / ')}`:f?'官方公告里还没有下一期，先用着预存的':'官方公告里还没有下一期');
+      toast(NEXT.warnings.length?NEXT.warnings.join('；'):NEXT.source[kind]==='notice'?`找到了下一期：${f.pools.map(p=>p.five).join(' / ')}`:f?'官方公告里还没有下一期，先用着你预存的':'官方公告里还没有下一期，开池前一天才发');
     }catch(e){toast(e.message)}
     finally{t.disabled=false;renderPool(kind)}
   },
@@ -394,8 +395,8 @@ const ACT={
     const v=$('#bgUrl').value.trim();
     if(!/^(https?:\/\/|data:image\/|\.?\/?assets\/)/i.test(v))return toast('贴一个图片地址进来');
     const nm=v.startsWith('data:')?'粘贴的图片':decodeURIComponent(v.split(/[?#]/)[0].split('/').pop()||'网络图片').slice(0,24);
-    if(!BG.add(nm,v))return toast('存不下了，先删掉几张再试');
-    renderSet();toast('已加上并换成这张');
+    if(!BG.add(nm,v))return toast('存不下了，先到背景里删掉几张再试');
+    renderSet();toast('已经加上并换成这张');
   },
   /* 自动加进来的图要连本机存的文件一起删 */
   async bgDel(t){
@@ -452,7 +453,7 @@ LIVE.win('state').then(winState).catch(()=>{});
   if(cached){try{apply(cached);LIVE.showAccount(cached.account);renderAll()}catch(e){console.error('缓存渲染失败',e)}}
   $('#scan').classList.add('on');
   let warn=[];
-  try{warn=await refresh()}catch(e){toast('读线上数据没成功：'+e.message)}
+  try{warn=await refresh()}catch(e){toast('没读到线上数据：'+e.message)}
   finally{$('#scan').classList.remove('on');renderAll()}
   if(warn.length)toast(warn.join('；'));
 })();

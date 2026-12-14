@@ -107,7 +107,7 @@ let cachedAt = 0;
 export async function fetchNoticePools(force = false): Promise<NoticePools> {
   if (!force && cached && Date.now() - cachedAt < CACHE_MS) return cached;
   const res = await fetch(`${ROOT}/${KEY}/zh-Hans.json`, { headers: { 'User-Agent': UA } });
-  if (!res.ok) throw new Error(`官方公告返回了 ${res.status}`);
+  if (!res.ok) throw new Error('官方公告没取到');
   const json = (await res.json()) as { recommend?: any[] };
   const warnings: string[] = [];
   const now = Date.now();

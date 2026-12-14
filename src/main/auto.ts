@@ -200,7 +200,7 @@ async function job(dryRun: boolean): Promise<AutoReport> {
   try {
     kuro = await fetchPools(true);
   } catch (e) {
-    lines.push(`库街区没取到：${msg(e)}`);
+    lines.push(`库街区没取到数据：${msg(e)}`);
   }
   const me = await wiki.account().catch(() => null);
   if (!me) lines.push('没登录，没动');

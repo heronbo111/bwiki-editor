@@ -20,6 +20,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Changed: the background switcher keeps five dots however many wallpapers there are, and deleting a wallpaper moved behind an Edit button in the background panel.
 - Changed: the settings page keeps one note only, the wallpaper disclaimer, and its buttons sit further from the blocks above them.
 - Added: the window has no system title bar any more. Minimize, fullscreen / windowed and close sit in the top-right corner of the page in the app's own style; double-click the top bar to maximize, F11 toggles fullscreen.
+- Changed: every message the app pops up — toasts, dialogs and errors — is written in plain words. A check says it is done and then reports the result; status codes and addresses are gone.
+- Changed: the empty next-period panel says when the official notice comes and how to fill a period in by hand.
 
 ### 中文
 
@@ -34,6 +36,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 调整：背景图再多，右上角的圆点也只留五个；删图改成点背景面板的「编辑」后才出现小叉。
 - 调整：设置页只留一条说明（背景图来源声明），按钮和上面的板块之间多留了空。
 - 新增：窗口去掉了系统标题栏。最小化、全屏/窗口化、关闭做成页面右上角的三个按钮；顶栏空白处双击最大化，F11 切换全屏。
+- 调整：提示条、弹窗和报错全部改成大白话。检测完先说「检测完毕」再报结果，不再出现状态码和网址。
+- 调整：下一期预存为空时，写明官方公告什么时候发、想提前备好该怎么填。
 
 ## [0.1.0] - 2026-12-14
 

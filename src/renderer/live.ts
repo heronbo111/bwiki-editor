@@ -297,7 +297,7 @@ const bwiki = window.bwiki;
 let upReady = '';
 
 const METHODS: [Method, string][] = [
-  ['bot', '开个小机器人'],
+  ['bot', '机器人密码'],
   ['win', '登录小窗'],
 ];
 const BOT_PAGE = 'https://wiki.biligame.com/wutheringwaves/index.php?title=Special:BotPasswords';
@@ -361,12 +361,12 @@ async function loadAll(): Promise<LoadResult> {
     role: null,
     weapon: null,
     activities: [],
-    warnings: [`库街区没取到：${e.message}`],
+    warnings: [`库街区没取到数据：${e.message}`],
     fetchedAt: '',
   }));
   const [all, encore, lists, version, kuro, auto, next] = await Promise.all([
     first,
-    bwiki.encore().catch((e: Error) => ({ modules: {}, warnings: [`数据源没取到：${e.message}`] })),
+    bwiki.encore().catch((e: Error) => ({ modules: {}, warnings: [`常驻活动的数据没取到：${e.message}`] })),
     bwiki.lists().catch(() => ({ roles: [], weapons: [] })),
     bwiki.version(),
     kuroP,
@@ -433,7 +433,7 @@ function loginDialog(): void {
   let body: string;
   let foot: string;
   if (m === 'bot') {
-    body = `<ol class="lg-steps"><li><span>去 BWiki 的机器人密码页，点「创建」，起个名字，权限勾上编辑页面、新建页面、上传文件这几项。</span><a class="btn sec sm lk" href="${BOT_PAGE}" target="_blank" rel="noopener"><span>去开小机器人</span></a></li><li><span>把「用户名@机器人名」和生成的那串密码填在下面。</span></li></ol>
+    body = `<ol class="lg-steps"><li><span>去 BWiki 的机器人密码页，点「创建」，起个名字，权限勾上编辑页面、新建页面、上传文件这几项。</span><a class="btn sec sm lk" href="${BOT_PAGE}" target="_blank" rel="noopener"><span>去机器人密码页</span></a></li><li><span>把「用户名@机器人名」和生成的那串密码填在下面。</span></li></ol>
       <div class="row g2f"><label class="field"><span>用户名</span><input class="inp" id="lg-name" placeholder="用户名@机器人名" autocomplete="off" spellcheck="false"></label><label class="field"><span>机器人密码</span><input class="inp" id="lg-pass" type="password" autocomplete="off"></label></div>`;
     foot = `<span class="dlg-stat">${paste}</span><button class="btn ghost" data-live="closeDlg"><span>取消</span></button><button class="btn pri" data-live="loginBot"><span>登录</span></button>`;
   } else if (m === 'win') {
@@ -511,33 +511,35 @@ function showNewVersion(info: UpdateInfo): void {
     info.packaged && info.asset
       ? `<button class="btn ghost" data-live="closeDlg"><span>以后再说</span></button><button class="btn pri" data-live="installUpdate" data-url="${esc(info.asset)}"><i class="ico i-download"></i><span>下载并安装</span></button>`
       : `<button class="btn ghost" data-live="closeDlg"><span>关闭</span></button><a class="btn pri lk" href="${esc(info.url)}" target="_blank" rel="noopener"><span>去下载页</span></a>`;
-  updateDialog(`有新版本 ${info.latest}，现在用的是 ${info.current}。`, foot);
+  updateDialog(`检测完毕：有新版本 ${info.latest}，现在用的是 ${info.current}。`, foot);
 }
 
 // 安装包已经下好：现在装，还是等空闲了自己装
 function showReady(latest: string): void {
   updateDialog(
-    `新版本 ${latest} 已经下载好了。现在安装会关掉软件，装完重新打开。`,
+    `新版本 ${latest} 已经下好了。现在安装会关掉软件，装完自己重新打开。`,
     '<button class="btn ghost" data-live="closeDlg"><span>以后再说</span></button><button class="btn pri" data-live="installReady"><span>现在安装</span></button>',
   );
 }
 
 async function checkUpdate(): Promise<void> {
-  updateDialog('正在去 GitHub 看看有没有新版本…', '<button class="btn ghost" data-live="closeDlg"><span>取消</span></button>');
+  updateDialog('正在检查有没有新版本…', '<button class="btn ghost" data-live="closeDlg"><span>取消</span></button>');
   const done = '<button class="btn pri" data-live="closeDlg"><span>知道了</span></button>';
   try {
     const info = await bwiki.checkUpdate();
-    if (!info.newer) updateDialog(`现在用的是 ${info.current}，已经是最新版了。`, done);
+    if (!info.newer) updateDialog(`检测完毕：现在用的 ${info.current} 就是最新版。`, done);
     else showNewVersion(info);
   } catch (e) {
-    updateDialog(`没查成：${e instanceof Error ? e.message : String(e)}`, done);
+    const why = e instanceof Error ? e.message : String(e);
+    // 查完了、只是网上还没有版本，也算检测完毕
+    updateDialog(why === '还没有发布过新版本' ? `检测完毕：${why}。` : `没查成：${why}`, done);
   } finally {
     pushUpdate(null);
   }
 }
 
 async function installUpdate(url: string): Promise<void> {
-  upMsg('正在下载安装包，下载完会自己装上并重启…');
+  upMsg('正在下载新版本，下完会自己装上并重启…');
   try {
     await bwiki.downloadUpdate(url);
     await bwiki.installUpdate();

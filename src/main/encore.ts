@@ -33,20 +33,18 @@ const ATTRS = ['冷凝', '热熔', '导电', '气动', '衍射', '湮灭'];
 const NO_RESIST = new Set(['矩阵奇藏']);
 
 async function get(path: string): Promise<any> {
-  let last: unknown;
   for (let i = 1; i <= 3; i++) {
     try {
       const res = await net.fetch(`${BASE}/${path}`, {
         headers: { 'User-Agent': UA, Accept: 'application/json' },
       });
-      if (!res.ok) throw new Error(`返回了 ${res.status}`);
+      if (!res.ok) throw new Error('数据站没给数据');
       return await res.json();
-    } catch (e) {
-      last = e;
+    } catch {
       if (i < 3) await new Promise((r) => setTimeout(r, 1500 * i));
     }
   }
-  throw new Error(`没连上（${path}）：${last instanceof Error ? last.message : String(last)}`);
+  throw new Error('连不上数据站');
 }
 
 // ---------- 文本转换 ----------
@@ -192,7 +190,7 @@ function expired(values: Record<string, string>): boolean {
 async function fetchTower(): Promise<Record<string, string>> {
   const seasons = (await get(`${LANG}/toa`)).seasons;
   const cur = pickCurrent(seasons);
-  if (!cur) throw new Error('没有找到当前赛季');
+  if (!cur) throw new Error('没找到这一季');
   const detail = (await get(`${LANG}/toa/${cur.id}`))[String(cur.id)];
   const side: Record<string, string> = { '1': '左', '2': '中', '3': '右' };
   const values = period(cur.start, cur.finish);
@@ -231,10 +229,10 @@ function recommendAttrs(buffText: string): string {
 async function fetchWhiwa(): Promise<Record<string, string>> {
   const seasons = await get(`${LANG}/whiwa`);
   const cur = pickCurrent(seasons);
-  if (!cur) throw new Error('没有找到当前赛季');
+  if (!cur) throw new Error('没找到这一季');
   const detail = await get(`${LANG}/whiwa/${cur.Season}`);
   const items: any[] = detail.buffItems ?? [];
-  if (!items.length) throw new Error('接口没有返回信物');
+  if (!items.length) throw new Error('没取到这一期的信物');
   // 序号最大的那组是本期轮换的 3 个，序号小的是通用信物
   const top = Math.max(...items.map((i) => i.orderIndex));
   const rotating = items.filter((i) => i.orderIndex === top).slice(0, 3);
@@ -251,7 +249,7 @@ async function fetchWhiwa(): Promise<Record<string, string>> {
 async function fetchFotg(): Promise<Record<string, string>> {
   const seasons = await get(`${LANG}/fotg`);
   const cur = pickCurrent(seasons);
-  if (!cur) throw new Error('没有找到当前周期');
+  if (!cur) throw new Error('没找到这一期');
   const detail = await get(`${LANG}/fotg/${cur.Id}`);
   const names = Object.values<any>(detail.RecommendedRole ?? {})
     .map((v) => v.Name)
@@ -265,7 +263,7 @@ async function fetchFotg(): Promise<Record<string, string>> {
 // 终焉矩阵：4 个增幅回路 + 5 个敌人。接口不给起止时间，所以不写时间，wiki 原有的保留
 async function fetchMatrix(): Promise<Record<string, string>> {
   const seasons = await get(`${LANG}/dpmatrix`);
-  if (!seasons?.length) throw new Error('列表是空的');
+  if (!seasons?.length) throw new Error('没取到这一期的内容');
   const season = seasons[seasons.length - 1];
   const detail = await get(`${LANG}/dpmatrix/${season.Season}`);
   const values: Record<string, string> = {};
@@ -307,7 +305,7 @@ export async function fetchModules(): Promise<{ modules: Modules; warnings: stri
     if (r.status === 'rejected') {
       warnings.push(`${names[i]}：${r.reason instanceof Error ? r.reason.message : String(r.reason)}`);
     } else if (expired(r.value)) {
-      warnings.push(`${names[i]}：数据源里的当期已经结束，这次不拿来比对`);
+      warnings.push(`${names[i]}：数据站里的这一期已经结束，这次不拿来比对`);
     } else {
       modules[names[i]] = r.value;
     }

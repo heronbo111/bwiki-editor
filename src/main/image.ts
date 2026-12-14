@@ -28,7 +28,7 @@ export async function fetchImage(url: string): Promise<ImageFile> {
   } catch {
     throw new Error('这个网址连不上');
   }
-  if (!res.ok) throw new Error(`这个网址没取到图（${res.status}）`);
+  if (!res.ok) throw new Error('这个网址没取到图');
   const bytes = new Uint8Array(await res.arrayBuffer());
   sizeOk(bytes.length);
   const name = decodeURIComponent(new URL(url).pathname.split('/').pop() || 'image');

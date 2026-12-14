@@ -55,7 +55,7 @@ function keysOf(kind: PoolKind, f: PoolFields): Record<string, string> {
 // 模板从 {{名字 开始，到配对的 }} 结束
 function span(text: string, kind: PoolKind): { start: number; end: number } {
   const head = new RegExp(`\\{\\{${TPL[kind].name}(?=[|}\\n])`).exec(text);
-  if (!head) throw new Error(`页面上没有「${TPL[kind].name}」模板`);
+  if (!head) throw new Error('线上页面里没找到卡池那一段，没法自动改');
   const start = head.index;
   let depth = 0;
   for (let i = start; i < text.length; i++) {
@@ -68,7 +68,7 @@ function span(text: string, kind: PoolKind): { start: number; end: number } {
       if (!depth) return { start, end: i + 1 };
     }
   }
-  throw new Error(`「${TPL[kind].name}」模板没写完`);
+  throw new Error('线上页面里卡池那一段没写完，没法自动改');
 }
 
 // 读出页面上现在的字段值

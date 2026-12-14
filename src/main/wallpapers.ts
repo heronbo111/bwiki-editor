@@ -147,7 +147,7 @@ async function scan(): Promise<Found[]> {
 // 下载一张，裁成 16:9 存成 JPG；不是横版大图就不要
 async function save(x: Found): Promise<string | null> {
   const res = await fetch(x.url, { headers: { 'User-Agent': UA } });
-  if (!res.ok) throw new Error(`图片没下下来（${res.status}）`);
+  if (!res.ok) throw new Error('图片没下下来');
   const img = nativeImage.createFromBuffer(Buffer.from(await res.arrayBuffer()));
   const { width, height } = img.getSize();
   if (width < 1920 || width / height < 1.6) return null;

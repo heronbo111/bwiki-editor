@@ -36,9 +36,9 @@ async function post(path: string, form: Record<string, string> = {}): Promise<an
     },
     body: new URLSearchParams(form).toString(),
   });
-  if (!res.ok) throw new Error(`库街区返回了 ${res.status}`);
+  if (!res.ok) throw new Error('库街区没给数据');
   const data = (await res.json()) as { code: number; msg?: string; data?: any };
-  if (data.code !== 200 || data.data == null) throw new Error(`库街区没给数据（${data.code}）${data.msg ?? ''}`);
+  if (data.code !== 200 || data.data == null) throw new Error('库街区没给数据');
   return data.data;
 }
 
@@ -110,12 +110,12 @@ async function period(
     .filter(([s]) => beijingMs(s) <= now)
     .sort((a, b) => beijingMs(b[0]) - beijingMs(a[0]));
   if (!started.length) {
-    warnings.push(`库街区上${label}池还没有开始的新一期`);
+    warnings.push(`库街区上${label}池还没有新一期`);
     return null;
   }
   const [start, list] = started[0];
   if (list.length !== 3) {
-    warnings.push(`库街区上${label}池现在是 ${list.length} 期，不是 3 期，先手动填`);
+    warnings.push(`库街区上${label}池现在有 ${list.length} 个池子，不是 3 个，先手动填`);
     return null;
   }
 
@@ -126,7 +126,7 @@ async function period(
     if (end) count.set(end, (count.get(end) ?? 0) + 1);
   }
   const end = [...count.entries()].sort((a, b) => b[1] - a[1] || beijingMs(b[0]) - beijingMs(a[0]))[0]?.[0] ?? '';
-  if (count.size > 1) warnings.push(`库街区上${label}池的结束时间有 ${count.size} 种写法，按 ${end} 取`);
+  if (count.size > 1) warnings.push(`库街区上${label}池的结束时间写了好几种，按 ${end} 算`);
   if (!beijingMs(end)) {
     warnings.push(`库街区上${label}池没给结束时间，先手动填`);
     return null;
@@ -138,7 +138,7 @@ async function period(
   const fiveIds = list.map((t) => ids(t)[0] ?? '');
   const fourIds = ids(list[0]).slice(1, 4);
   if (fourIds.length !== 3 || !list.every((t) => ids(t).slice(1, 4).join() === fourIds.join())) {
-    warnings.push(`库街区上${label}池各期的四星对不上，先手动填`);
+    warnings.push(`库街区上${label}池各个池子的四星对不上，先手动填`);
     return null;
   }
   const resolve = async (id: string): Promise<string> =>
@@ -146,7 +146,7 @@ async function period(
   const fives = await Promise.all(fiveIds.map(resolve));
   const four = await Promise.all(fourIds.map(resolve));
   if ([...fives, ...four].some((n) => !n)) {
-    warnings.push(`库街区上${label}池有编号没查到名字，先手动填`);
+    warnings.push(`库街区上${label}池有角色或武器没查到名字，先手动填`);
     return null;
   }
 

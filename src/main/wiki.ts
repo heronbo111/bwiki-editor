@@ -96,7 +96,7 @@ async function request(url: string, init: RequestInit): Promise<Api> {
   if (!res.ok) {
     throw new WikiError(
       `http_${res.status}`,
-      res.status === 567 ? 'BWiki 暂时不让访问，歇一会儿再试' : `BWiki 返回了 ${res.status}`,
+      res.status === 567 ? 'BWiki 暂时不让访问，歇一会儿再试' : 'BWiki 没给数据',
     );
   }
   const data = (await res.json()) as Api;
@@ -366,7 +366,7 @@ export async function upload(
         'uploadwarning',
         keys.some((k) => k.startsWith('exists') || k.startsWith('duplicate'))
           ? 'BWiki 上已经有同名或内容一样的图片了'
-          : `BWiki 提醒：${keys.join('、')}`,
+          : 'BWiki 没接受这张图，换一张再试',
       );
     }
     throw new WikiError('uploadfailed', 'BWiki 没接受这次上传');

@@ -35,7 +35,7 @@ function normTime(s: unknown, label: string): string {
   const m = String(s ?? '')
     .trim()
     .match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2}))?$/);
-  if (!m) throw new Error(`${label}写成 2026/12/22 10:00 这种`);
+  if (!m) throw new Error(`${label}填得不对，照这个写：2026/12/22 10:00`);
   return `${m[1]}-${pad(m[2])}-${pad(m[3])} ${pad(m[4] ?? 0)}:${pad(m[5] ?? 0)}`;
 }
 
