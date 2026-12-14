@@ -2,10 +2,14 @@
 const VIEWS={dash:'总览',perm:'常驻活动',cal:'活动日历',role:'角色唤取',weapon:'武器唤取',aion:'唤取配置',codex:'图鉴',rev:'修订记录',set:'设置'};
 let PENDING=null;
 
-function go(v){S.view=v;$$('.nav-it').forEach(n=>n.classList.toggle('on',n.dataset.view===v));$$('.view').forEach(s=>s.classList.toggle('on',s.id==='view-'+v));$('#tbTitle').textContent=VIEWS[v];$('#view-'+v).scrollTop=0;if(v==='set')reloadAuto();if(window.BG)BG.scene(v==='perm'?MOD_META[S.mod].bg:'')}
+function go(v){S.view=v;$$('.nav-it').forEach(n=>n.classList.toggle('on',n.dataset.view===v));$$('.view').forEach(s=>s.classList.toggle('on',s.id==='view-'+v));$('#tbTitle').textContent=VIEWS[v];$('#view-'+v).scrollTop=0;if(v==='set'){reloadAuto();reloadUpd()}if(window.BG)BG.scene(v==='perm'?MOD_META[S.mod].bg:'')}
 /* 重新问一遍无人值守的状态：谁登录着、开关能不能用 */
 async function reloadAuto(){try{AUTO=await LIVE.autoGet();renderSet()}catch{}}
 window.addEventListener('bwiki:account',reloadAuto);
+/* 重新问一遍自动更新的状态：三个开关、上次检查的结果 */
+async function reloadUpd(){try{UPD=await LIVE.updateGet();renderSet()}catch{}}
+/* 主进程那边自动更新有了动静：带状态来就直接换上，没带就重新问 */
+window.addEventListener('bwiki:update',e=>{if(e.detail){UPD=e.detail;renderSet()}else reloadUpd()});
 function renderAll(){renderDash();renderPerm();renderCal();renderPool('role');renderPool('weapon');renderAion();renderRev();renderSet();
   const n=buildQueue().filter(x=>x.sev!=='low').length,b=$('#navBadge');
   if(String(n)!==b.textContent){b.textContent=n;b.hidden=!n;if(n){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}}}
@@ -360,6 +364,12 @@ const ACT={
     catch(e){toast(e.message)}
     renderSet();
   },
+  /* 自动更新的三个开关：点一下就翻过来，存到主进程那边 */
+  async updSet(t){
+    const k=t.dataset.k;
+    try{UPD=await LIVE.updateSet({[k]:!t.classList.contains('on')})}catch(e){toast(e.message)}
+    renderSet();
+  },
   async autoRun(t){
     t.disabled=true;
     try{
@@ -385,7 +395,7 @@ const ACT={
     if(!BG.add(nm,v))return toast('存不下了，先删掉几张再试');
     renderSet();toast('已加上并换成这张');
   },
-  /* 自动加进来的海报图要连本机存的文件一起删 */
+  /* 自动加进来的图要连本机存的文件一起删 */
   async bgDel(t){
     const id=t.dataset.bid;
     if(BG.state.auto.some(x=>x.id===id)){

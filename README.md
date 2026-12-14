@@ -30,7 +30,8 @@ BWiki Editor reads the [Wuthering Waves BWiki](https://wiki.biligame.com/wutheri
 - **Codex** — browse, edit and create weapon, echo, enemy, character and achievement entries, and upload images.
 - **Revision history** — recent revisions of the four pages, with links to the diffs.
 - **Unattended mode** — optional; switches the convene pages to the next period on its own once the current one has ended.
-- **Background** — built-in wallpapers, automatically added posters of newly released characters, or your own images.
+- **Background** — built-in wallpapers, new wallpapers from the Kuro Wiki wallpaper collection added automatically, or your own images.
+- **Updates** — checks the releases of this repository for a new version at startup, downloads it and installs it while the computer is idle; every step can be switched off.
 
 The interface is in Chinese, matching the wiki it edits.
 
@@ -39,7 +40,7 @@ The interface is in Chinese, matching the wiki it edits.
 | Source | Used for |
 | --- | --- |
 | [BWiki](https://wiki.biligame.com/wutheringwaves/) MediaWiki API | reading and editing pages, uploading files |
-| [Kuro Wiki (库街区)](https://wiki.kurobbs.com/) | current character and weapon pools, version activities, character posters |
+| [Kuro Wiki (库街区)](https://wiki.kurobbs.com/) | current character and weapon pools, version activities, wallpapers |
 | [In-game notices](https://aki-gm-resources-back.aki-game.com/gamenotice/G152/76402e5b20be2c39f095a152090afddc/zh-Hans.json) | convene notices (published the day before a pool opens): pool names, line-ups and start and end time of the next period |
 | [encore.moe](https://encore.moe/) | the four permanent modes, character and weapon name lists |
 
@@ -96,6 +97,12 @@ When the switch in **Settings** is on, the app checks every 10 minutes:
 The data for the new period comes from the Kuro Wiki first. If it has not been updated yet, the app uses the stored next period whose start time has come, and failing that the convene notice that has already opened.
 
 The switch is restricted to the maintainer's account, listed in `OWNERS` in `src/main/auto.ts`. Any signed-in account can still use **现在查一次（只看，不提交）**, which shows what would change without submitting anything.
+
+## Updates
+
+The app looks at the releases of this repository for a new version. Three switches in **Settings** decide what it does: check at startup, download a new version automatically, install it while idle. Installing closes the app and puts the new version in the same place. **Check for updates** does the same on demand.
+
+Wallpapers from the Kuro Wiki are downloaded into the app's user data directory, not into this repository. They belong to Kuro Games and are for personal use only; **Settings** shows how to remove the ones you do not want.
 
 ## Project layout
 

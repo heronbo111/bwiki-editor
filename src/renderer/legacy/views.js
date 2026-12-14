@@ -83,7 +83,7 @@ function renderRev(){
   const tabs=PAGES.map((k,i)=>`<span class="tab ${i===S.revTab?'on':''}" data-rtab="${i}"><span>${k.replace('首页/','')}</span><span class="n">${S.pages[k].revs.length}</span></span>`).join('');
   $('#view-rev').innerHTML=`<div class="panel"><div class="panel-h"><div class="tabs">${tabs}</div><a class="btn ghost sm lk" href="${wikiPage(k)}" target="_blank" rel="noopener"><span>在 BWiki 打开</span></a></div><div class="panel-b">${p.revs.map(r=>revHTML(r,k)).join('')}</div></div>`;
 }
-/* 背景：自带几张 + 库街区新角色海报（自动加的）+ 自己加的。点一下换当前图，右上角小叉删掉后两种 */
+/* 背景：自带几张 + 库街区壁纸合集里新出的图（自动加的）+ 自己加的。点一下换当前图，右上角小叉删掉后两种 */
 function bgPanel(){
   if(!window.BG)return '';
   const st=BG.state,cur=BG.cur().id;
@@ -94,7 +94,23 @@ function bgPanel(){
     <div class="sw"><span>轮播间隔</span><span class="seg">${seg}</span></div>
     <div class="bg-list">${items}</div>
     <div class="bg-add"><input class="inp" id="bgUrl" placeholder="或者贴一个图片地址"><button class="btn sec sm" data-act="bgAddUrl"><span>添加</span></button></div>
-    <p class="hint">库街区角色图鉴里出了新角色，它的海报图会自动存到本机加进这个列表；不想要的点图上的小叉删掉。</p>
+    <p class="hint">背景图均来源于库街区 WIKI，版权归库洛游戏所有，仅供个人学习交流使用，不得用于任何商业用途。不想要的图点右上角的小叉删掉即可，也可以自己添加图片。</p>
+  </div></div>`;
+}
+/* 自动更新：三个开关 + 手动查一次。没打安装包时，自动下载和自动安装用不了 */
+function updatePanel(){
+  if(!UPD)return '';
+  const can=UPD.packaged;
+  const sw=(k,t)=>`<div class="sw"><span>${t}</span><button class="tog${UPD[k]&&(can||k==='startup')?' on':''}" data-act="updSet" data-k="${k}"${can||k==='startup'?'':' disabled'}></button></div>`;
+  const last=UPD.lastCheck?`${clock(new Date(UPD.lastCheck))} · ${relTime(UPD.lastCheck)}`:'还没查过';
+  const note=can?'有新版本就按上面的开关自己下载、自己安装；「空闲」指十分钟没人动鼠标键盘，安装时软件会自己关掉。':'现在是在本机直接跑的，没有安装包，自动下载和自动安装用不了，等打了安装包再开；启动时检查新版本照常生效。';
+  return `<div class="panel"><div class="panel-h"><span class="panel-t">自动更新</span></div><div class="panel-b">
+    ${sw('startup','启动时检查新版本')}
+    ${sw('autoDownload','有新版本自动下载')}
+    ${sw('idleInstall','空闲时自动安装')}
+    <div class="mt16"><button class="btn pri sm" data-live="checkUpdate"><i class="ico i-download"></i><span>检查更新</span></button>${UPD.ready?`<button class="btn sec sm" data-live="installReady"><span>现在安装</span></button>`:''}</div>
+    <dl class="kv mt16"><dt>上次检查</dt><dd>${last}</dd><dt>结果</dt><dd>${esc(UPD.lastResult||'—')}</dd></dl>
+    <p class="hint">${note}</p>
   </div></div>`;
 }
 /* 无人值守：只有指定账号能开关；关着的时候也能点「现在查一次」看看会改什么 */
@@ -114,8 +130,9 @@ function autoPanel(){
 function renderSet(){
   $('#view-set').innerHTML=`<div class="set">
     ${LIVE.accountPanel()}
+    ${updatePanel()}
     ${autoPanel()}
-    <div class="panel"><div class="panel-h"><span class="panel-t">数据源</span></div><div class="panel-b"><dl class="kv"><dt>常驻四模块</dt><dd>api-v2.encore.moe（zh-Hans）</dd><dt>卡池、版本活动、活动日历</dt><dd>库街区官方 WIKI（wiki.kurobbs.com）</dd><dt>下一期卡池预存</dt><dd>官方游戏内公告（开池前一天发布）</dd></dl></div></div>
+    <div class="panel"><div class="panel-h"><span class="panel-t">数据源</span></div><div class="panel-b"><dl class="kv wide"><dt>常驻四模块</dt><dd>api-v2.encore.moe（zh-Hans）</dd><dt>卡池、版本活动、活动日历、背景图</dt><dd>库街区官方 WIKI（wiki.kurobbs.com）</dd><dt>下一期卡池预存</dt><dd>官方游戏内公告（开池前一天发布）</dd></dl></div></div>
     <div class="panel"><div class="panel-h"><span class="panel-t">关于</span></div><div class="panel-b"><dl class="kv"><dt>版本</dt><dd>${esc(LIVE.version)}</dd><dt>贴图</dt><dd>鸣潮解包 UI，版权归库洛游戏所有</dd></dl></div></div>
     ${bgPanel()}
   </div>`;

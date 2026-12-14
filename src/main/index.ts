@@ -44,6 +44,10 @@ function createWindow(): void {
     return { action: 'deny' };
   });
   void main.loadFile(path.join(__dirname, '../renderer/index.html'));
+  // 页面加载完再查更新：这时页面已经能收到结果了
+  main.webContents.once('did-finish-load', () => {
+    void update.startup(updateReport);
+  });
 }
 
 type Reply = { ok: true; data: unknown } | { ok: false; message: string };
@@ -97,7 +101,10 @@ function register(): void {
   handle('bwiki:next-set', async (kind: PoolKind, input: nextpool.NextInput) => nextpool.set(kind, input));
   handle('bwiki:next-clear', async (kind: PoolKind) => nextpool.clear(kind));
   handle('bwiki:pool-images', (input: Record<PoolKind, PoolPageInput>) => fetchPoolImages(input));
-  handle('bwiki:wallpaper-refresh', (force?: boolean) => wallpapers.refresh(!!force));
+  // have 是自带壁纸里的角色名：这些角色已经有了，不再收同一个人的图
+  handle('bwiki:wallpaper-refresh', (force?: boolean, have?: unknown) =>
+    wallpapers.refresh(!!force, Array.isArray(have) ? have.filter((x) => typeof x === 'string') : []),
+  );
   handle('bwiki:wallpaper-remove', async (id: string) => wallpapers.remove(id));
   handle('bwiki:pool-text', async (input: { kind: PoolKind; text: string; fields: PoolFields }) =>
     patchPool(input.text, input.kind, input.fields),
@@ -145,9 +152,16 @@ function register(): void {
   );
   handle('bwiki:update-check', () => update.check());
   handle('bwiki:update-download', (url: string) => update.download(url));
-  handle('bwiki:update-install', async (file: string) => {
-    update.install(file);
+  handle('bwiki:update-get', async () => update.view());
+  handle('bwiki:update-set', async (prefs: update.UpdatePrefs) => update.setPrefs(prefs));
+  handle('bwiki:update-install', async () => {
+    update.install((message) => updateReport({ ...update.view(), lastResult: message }));
   });
+}
+
+// 自动更新查完、下载完，或者安装包打不开，都告诉页面一声
+function updateReport(view: update.UpdateView, info: update.UpdateInfo | null = null): void {
+  main?.webContents.send('bwiki:update-event', { view, info });
 }
 
 // 无人值守查完一遍，把结果告诉页面

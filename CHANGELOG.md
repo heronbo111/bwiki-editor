@@ -11,11 +11,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Added: next period pre-store on the character and weapon convene pages. The official convene notice, published the day before a pool opens, fills it in automatically; a period can also be entered by hand. Unattended mode switches to the stored period once its start time has come and the Kuro Wiki has not been updated yet.
 - Changed: the edit summary of a period switch names where the data came from (Kuro Wiki, stored period or official notice).
+- Added: automatic updates. Settings has three switches — check for a new version at startup, download it automatically, install it while the computer is idle — and a button to check by hand.
+- Changed: backgrounds now come from the Kuro Wiki wallpaper collection. New wallpapers are added on their own; the first run takes those uploaded in the last 90 days.
 
 ### 中文
 
 - 新增：角色、武器唤取页的「下一期预存」。官方唤取公告开池前一天发布，会自动填进来；也可以手动填。库街区还没更新时，无人值守到点就换上预存的这一期。
 - 调整：换期的修改说明里写明数据来自哪里（库街区、预存或官方公告）。
+- 新增：自动更新。设置页有三个开关——启动时检查新版本、有新版本自动下载、空闲时自动安装——还有一个手动检查的按钮。
+- 调整：背景图改从库街区壁纸合集取，新出的图会自动加进来，第一次只收最近 90 天上传的。
 
 ## [0.1.0] - 2026-12-14
 

@@ -278,6 +278,8 @@ em{font-style:normal}
 .kv{display:grid;grid-template-columns:96px minmax(0,1fr);margin:0;border-radius:6px;overflow:hidden}
 .kv dt,.kv dd{margin:0;padding:11px 16px;font-size:13.5px;line-height:1.55;background:var(--glass);border-bottom:1px solid var(--line)}
 .kv dt{color:var(--ink2)}
+/* 数据源这类左边字多的列表：左边一列放宽，不折成好几行 */
+.kv.wide{grid-template-columns:210px minmax(0,1fr)}
 .kv dt:last-of-type,.kv dd:last-of-type{border-bottom-color:transparent}
 
 /* ---------- 活动日历 ---------- */
@@ -346,6 +348,7 @@ em{font-style:normal}
 .tog:active::after{width:20px}
 .tog.on{background:var(--gold)}
 .tog.on::after{transform:translateX(18px)}
+.tog:disabled{opacity:.4;cursor:not-allowed}
 /* 无人值守的检查记录：设置页和「查了一遍」弹窗里都用 */
 .auto-log{margin-top:14px;padding:10px 12px;border-radius:6px;background:rgba(16,19,26,.5);border:1px solid rgba(232,228,218,.16);font-size:12px;line-height:1.7;color:var(--ink2);max-height:190px;overflow:auto}
 .auto-log div+div{margin-top:4px;padding-top:4px;border-top:1px dashed rgba(232,228,218,.14)}

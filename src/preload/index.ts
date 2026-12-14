@@ -39,10 +39,11 @@ contextBridge.exposeInMainWorld('bwiki', {
   nextClear: (kind: string) => invoke('bwiki:next-clear', kind),
   poolImages: (input: unknown) =>
     invoke<{ role: Record<string, string>; weapon: Record<string, string> }>('bwiki:pool-images', input),
-  wallpaperRefresh: (force: boolean) =>
+  wallpaperRefresh: (force: boolean, have: string[]) =>
     invoke<{ items: { id: string; name: string; src: string; addedAt: string }[]; added: string[]; checked: boolean }>(
       'bwiki:wallpaper-refresh',
       force,
+      have,
     ),
   wallpaperRemove: (id: string) =>
     invoke<{ id: string; name: string; src: string; addedAt: string }[]>('bwiki:wallpaper-remove', id),
@@ -69,5 +70,49 @@ contextBridge.exposeInMainWorld('bwiki', {
     invoke<{ filename: string; url: string }>('bwiki:upload', name, bytes, overwrite),
   checkUpdate: () => invoke('bwiki:update-check'),
   downloadUpdate: (url: string) => invoke<string>('bwiki:update-download', url),
-  installUpdate: (file: string) => invoke<void>('bwiki:update-install', file),
+  installUpdate: () => invoke<void>('bwiki:update-install'),
+  updateGet: () =>
+    invoke<{
+      startup: boolean;
+      autoDownload: boolean;
+      idleInstall: boolean;
+      packaged: boolean;
+      lastCheck: string;
+      lastResult: string;
+      ready: string;
+    }>('bwiki:update-get'),
+  updateSet: (prefs: { startup?: boolean; autoDownload?: boolean; idleInstall?: boolean }) =>
+    invoke<{
+      startup: boolean;
+      autoDownload: boolean;
+      idleInstall: boolean;
+      packaged: boolean;
+      lastCheck: string;
+      lastResult: string;
+      ready: string;
+    }>('bwiki:update-set', prefs),
+  onUpdate: (
+    fn: (event: {
+      view: {
+        startup: boolean;
+        autoDownload: boolean;
+        idleInstall: boolean;
+        packaged: boolean;
+        lastCheck: string;
+        lastResult: string;
+        ready: string;
+      };
+      info: {
+        current: string;
+        latest: string;
+        newer: boolean;
+        url: string;
+        asset: string | null;
+        notes: string;
+        packaged: boolean;
+      } | null;
+    }) => void,
+  ) => {
+    ipcRenderer.on('bwiki:update-event', (_event, payload) => fn(payload));
+  },
 });

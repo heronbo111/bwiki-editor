@@ -83,6 +83,8 @@ const POOLIMG={role:{},weapon:{}};
 /* 活动日历和库街区的对照结果：主进程比好给过来 */
 let CALPLAN=null;
 let AUTO=null;
+/* 自动更新的三个开关和上次检查的结果：进设置页时问主进程 */
+let UPD=null;
 /* 下一期卡池的预存：官方公告或手动填，启动时由 live.js 填进来 */
 const NEXT={role:null,weapon:null,source:{role:'',weapon:''},savedAt:{role:'',weapon:''},warnings:[],checked:false};
 /* 库街区的时间写法换成页面上的写法 */

@@ -176,6 +176,25 @@ interface UpdateInfo {
   packaged: boolean;
 }
 
+interface UpdatePrefs {
+  startup: boolean;
+  autoDownload: boolean;
+  idleInstall: boolean;
+}
+
+interface UpdateView extends UpdatePrefs {
+  packaged: boolean;
+  lastCheck: string;
+  lastResult: string;
+  ready: string;
+}
+
+// 主进程那边自动更新有了动静：查完了、下好了，或者安装包打不开
+interface UpdateEvent {
+  view: UpdateView;
+  info: UpdateInfo | null;
+}
+
 interface Bridge {
   version(): Promise<string>;
   account(): Promise<Account | null>;
@@ -193,7 +212,7 @@ interface Bridge {
   nextSet(kind: string, input: NextInput): Promise<NextPools>;
   nextClear(kind: string): Promise<NextPools>;
   poolImages(input: { role: PoolPageInput; weapon: PoolPageInput }): Promise<PoolImages>;
-  wallpaperRefresh(force: boolean): Promise<WallpaperRefresh>;
+  wallpaperRefresh(force: boolean, have: string[]): Promise<WallpaperRefresh>;
   wallpaperRemove(id: string): Promise<Wallpaper[]>;
   poolText(input: { kind: string; text: string; fields: PoolFields }): Promise<string>;
   aion(text: string): Promise<AionData>;
@@ -212,7 +231,10 @@ interface Bridge {
   upload(name: string, bytes: Uint8Array, overwrite: boolean): Promise<{ filename: string; url: string }>;
   checkUpdate(): Promise<UpdateInfo>;
   downloadUpdate(url: string): Promise<string>;
-  installUpdate(file: string): Promise<void>;
+  installUpdate(): Promise<void>;
+  updateGet(): Promise<UpdateView>;
+  updateSet(prefs: Partial<UpdatePrefs>): Promise<UpdateView>;
+  onUpdate(fn: (event: UpdateEvent) => void): void;
 }
 
 type Method = 'bot' | 'win' | 'cookie';
@@ -228,9 +250,12 @@ interface Live {
   openLogin(): void;
   showAccount(me: Account | null): void;
   poolImages(input: { role: PoolPageInput; weapon: PoolPageInput }): Promise<PoolImages>;
-  wallpaperRefresh(force: boolean): Promise<WallpaperRefresh>;
+  wallpaperRefresh(force: boolean, have: string[]): Promise<WallpaperRefresh>;
   wallpaperRemove(id: string): Promise<Wallpaper[]>;
   poolText(kind: string, text: string, fields: PoolFields): Promise<string>;
+  updateGet(): Promise<UpdateView>;
+  updateSet(prefs: Partial<UpdatePrefs>): Promise<UpdateView>;
+  onUpdate(fn: (event: UpdateEvent) => void): void;
   next(kuro?: KuroData | null): Promise<NextView>;
   nextRefresh(kuro?: KuroData | null): Promise<NextView>;
   nextSet(kind: string, input: NextInput): Promise<NextPools>;
@@ -259,6 +284,9 @@ declare function closeModal(): void;
 
 const bwiki = window.bwiki;
 
+// 已经下好、还没装的安装包
+let upReady = '';
+
 const METHODS: [Method, string][] = [
   ['bot', '开个小机器人'],
   ['win', '登录小窗'],
@@ -281,8 +309,11 @@ const LIVE: Live = {
   nextSet: (kind, input) => bwiki.nextSet(kind, input),
   nextClear: (kind) => bwiki.nextClear(kind),
   poolImages: (input) => bwiki.poolImages(input),
-  wallpaperRefresh: (force) => bwiki.wallpaperRefresh(force),
+  wallpaperRefresh: (force, have) => bwiki.wallpaperRefresh(force, have),
   wallpaperRemove: (id) => bwiki.wallpaperRemove(id),
+  updateGet: () => bwiki.updateGet(),
+  updateSet: (prefs) => bwiki.updateSet(prefs),
+  onUpdate: (fn) => bwiki.onUpdate(fn),
   aion: (text) => bwiki.aion(text),
   calText: (text) => bwiki.calText(text),
   autoGet: (me) => bwiki.autoGet(me),
@@ -457,33 +488,77 @@ function upMsg(text: string, bad = false): void {
   m.classList.toggle('bad', bad);
 }
 
-async function checkUpdate(): Promise<void> {
-  updateDialog('正在去 GitHub 看看有没有新版本…', '<button class="btn ghost" data-live="closeDlg"><span>取消</span></button>');
-  try {
-    const info = await bwiki.checkUpdate();
-    if (!info.newer) {
-      upMsg(`现在用的是 ${info.current}，已经是最新版了。`);
-      const b = document.querySelector('#dlg .dlg-f .btn span');
-      if (b) b.textContent = '知道了';
-      return;
-    }
-    const foot = info.packaged && info.asset
+// 设置页的自动更新面板听到动静自己重画；没带状态来就重新问一遍
+function pushUpdate(view: UpdateView | null): void {
+  if (view) upReady = view.ready;
+  window.dispatchEvent(new CustomEvent('bwiki:update', { detail: view }));
+}
+
+// 有新版本：能装就给「下载并安装」，装不了就给下载页的链接
+function showNewVersion(info: UpdateInfo): void {
+  const foot =
+    info.packaged && info.asset
       ? `<button class="btn ghost" data-live="closeDlg"><span>以后再说</span></button><button class="btn pri" data-live="installUpdate" data-url="${esc(info.asset)}"><i class="ico i-download"></i><span>下载并安装</span></button>`
       : `<button class="btn ghost" data-live="closeDlg"><span>关闭</span></button><a class="btn pri lk" href="${esc(info.url)}" target="_blank" rel="noopener"><span>去下载页</span></a>`;
-    updateDialog(`有新版本 ${info.latest}，现在用的是 ${info.current}。`, foot);
+  updateDialog(`有新版本 ${info.latest}，现在用的是 ${info.current}。`, foot);
+}
+
+// 安装包已经下好：现在装，还是等空闲了自己装
+function showReady(latest: string): void {
+  updateDialog(
+    `新版本 ${latest} 已经下载好了。现在安装会关掉软件，装完重新打开。`,
+    '<button class="btn ghost" data-live="closeDlg"><span>以后再说</span></button><button class="btn pri" data-live="installReady"><span>现在安装</span></button>',
+  );
+}
+
+async function checkUpdate(): Promise<void> {
+  updateDialog('正在去 GitHub 看看有没有新版本…', '<button class="btn ghost" data-live="closeDlg"><span>取消</span></button>');
+  const done = '<button class="btn pri" data-live="closeDlg"><span>知道了</span></button>';
+  try {
+    const info = await bwiki.checkUpdate();
+    if (!info.newer) updateDialog(`现在用的是 ${info.current}，已经是最新版了。`, done);
+    else showNewVersion(info);
   } catch (e) {
-    upMsg(e instanceof Error ? e.message : String(e), true);
+    updateDialog(`没查成：${e instanceof Error ? e.message : String(e)}`, done);
+  } finally {
+    pushUpdate(null);
   }
 }
 
 async function installUpdate(url: string): Promise<void> {
   upMsg('正在下载安装包，下载完会自己装上并重启…');
   try {
-    await bwiki.installUpdate(await bwiki.downloadUpdate(url));
+    await bwiki.downloadUpdate(url);
+    await bwiki.installUpdate();
   } catch (e) {
     upMsg(e instanceof Error ? e.message : String(e), true);
   }
 }
+
+async function installReady(): Promise<void> {
+  if (!upReady) return;
+  updateDialog('正在安装，装完请重新打开软件…', '<button class="btn ghost" data-live="closeDlg"><span>关闭</span></button>');
+  try {
+    await bwiki.installUpdate();
+  } catch (e) {
+    upMsg(e instanceof Error ? e.message : String(e), true);
+  }
+}
+
+// 启动时主进程查完更新：有新版就按开关下载，下好了再告诉页面
+bwiki.onUpdate(({ view, info }) => {
+  pushUpdate(view);
+  if (!info) {
+    if (view.lastResult.startsWith('安装包打不开')) toast(view.lastResult);
+    return;
+  }
+  if (!info.newer) return;
+  if (view.ready) {
+    if (view.idleInstall) toast(`新版本 ${info.latest} 下好了，十分钟没人动鼠标键盘就自己装上`);
+    else showReady(info.latest);
+  } else if (view.autoDownload && info.packaged && info.asset) toast(`有新版本 ${info.latest}，正在下载…`);
+  else showNewVersion(info);
+});
 
 document.addEventListener('click', (e) => {
   const t = (e.target as HTMLElement).closest<HTMLElement>('[data-live]');
@@ -501,6 +576,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'logout') void logout();
   else if (act === 'checkUpdate') void checkUpdate();
   else if (act === 'installUpdate') void installUpdate(t.dataset.url!);
+  else if (act === 'installReady') void installReady();
 });
 
 document.addEventListener('keydown', (e) => {

@@ -1,5 +1,5 @@
 /* 背景：平时用「背景列表」里的图，可以自动轮播。
-   列表 = 自带壁纸 + 库街区新角色海报（主进程自动存到本机） + 设置里自己加的图。
+   列表 = 自带壁纸 + 库街区壁纸合集里新出的图（主进程自动存到本机） + 设置里自己加的图。
    自己加的图和开关状态存在本机 localStorage 里。 */
 (function () {
   var KEY = 'bwiki.bg.v1';
@@ -111,19 +111,20 @@
     restart();
   });
 
-  // 主进程给回自动存的海报图列表
+  // 主进程给回自动存下来的图
   function setAuto(items) {
     st.auto = (items || []).filter(function (x) { return x && x.id && x.src; }).map(function (x) {
-      return { id: x.id, name: x.name || '新角色', src: x.src, auto: true };
+      return { id: x.id, name: x.name || '新图', src: x.src, auto: true };
     });
     if (!list().some(function (x) { return x.id === st.cur; })) st.cur = BUILTIN[0].id;
     save(); apply(); restart();
   }
-  // 向主进程要一遍：先把本机存着的摆上，再去库街区看有没有新角色
+  // 向主进程要一遍：先把本机存着的摆上，再去库街区看有没有新出的；自带壁纸里的角色名一起报上去
   function loadAuto(force) {
-    return LIVE.wallpaperRefresh(force).then(function (r) {
+    var have = BUILTIN.map(function (x) { return x.name; });
+    return LIVE.wallpaperRefresh(force, have).then(function (r) {
       setAuto(r.items);
-      if (r.added.length) toast('背景新加了 ' + r.added.length + ' 张：' + r.added.join('、'));
+      if (r.added.length) toast('背景新加了 ' + r.added.length + ' 张' + (r.added.length <= 4 ? '：' + r.added.join('、') : '，设置里可以挑'));
       else if (force) toast('没有新图');
       if (S.view === 'set') renderSet();
     });
@@ -158,7 +159,7 @@
   restart();
   // 背景面板要等这份脚本把 BG 准备好才能画
   if (window.renderSet) window.renderSet();
-  // 启动时把本机已经存着的海报图摆上，再去库街区看看有没有新角色的
+  // 启动时把本机已经存着的图摆上，再去库街区看看有没有新出的
   loadAuto(false).catch(function () {});
 })();
 
