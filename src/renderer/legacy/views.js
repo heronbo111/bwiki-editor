@@ -89,7 +89,7 @@ function bgPanel(){
   const st=BG.state,cur=BG.cur().id;
   const seg=[10,30,60].map(s=>`<span class="seg-it${st.sec===s?' on':''}" data-bsec="${s}"><span>${s<60?s+' 秒':s/60+' 分钟'}</span></span>`).join('');
   const items=BG.list().map(x=>`<div class="bg-it${x.id===cur?' on':''}" data-bgid="${x.id}" style="background-image:url(&quot;${esc(x.src)}&quot;)"><span class="nm"><span>${esc(x.name)}</span></span>${x.custom||x.auto?`<button class="xbtn" data-act="bgDel" data-bid="${x.id}" aria-label="删掉这张"><i class="ico i-close"></i></button>`:''}</div>`).join('');
-  return `<div class="panel bg-set"><div class="panel-h"><span class="panel-t">背景</span><button class="btn ghost sm" data-act="bgCheck"><span>看看有没有新图</span></button><button class="btn ghost sm" data-act="bgAdd"><span>添加图片</span></button></div><div class="panel-b">
+  return `<div class="panel bg-set"><div class="panel-h"><span class="panel-t">背景</span><button class="btn ghost sm" data-act="bgAdd"><span>添加图片</span></button></div><div class="panel-b">
     <div class="sw"><span>自动轮播</span><button class="tog${st.carousel?' on':''}" data-act="bgCarousel"></button></div>
     <div class="sw"><span>轮播间隔</span><span class="seg">${seg}</span></div>
     <div class="bg-list">${items}</div>
@@ -121,19 +121,20 @@ function autoPanel(){
   const last=st.lastCheck?`${clock(new Date(st.lastCheck))} · ${relTime(st.lastCheck)}`:'还没查过';
   return `<div class="panel"><div class="panel-h"><span class="panel-t">无人值守换期</span></div><div class="panel-b">
     <div class="sw"><span>到点自己换期</span><button class="tog${on?' on':''}" data-act="autoToggle" ${who}></button></div>
-    <p class="hint">开着以后每 10 分钟去看一次库街区：线上轮换池过期了，就自动把「角色轮换池」「武器轮换池」和 Aion 的「活动唤取配置」换成新一期，「活动日历」有出入也会跟着改，提交说明里会写「自动换期」。库街区还没挂出新一期时，用预存的下一期。只动已经过期的页面，页面被别人先改过就不动。${limit}</p>
-    <dl class="kv"><dt>谁开的</dt><dd>${st.owner?esc(st.owner):'—'}</dd><dt>上次检查</dt><dd>${last}</dd><dt>结果</dt><dd>${esc(st.lastResult||'—')}</dd></dl>
     <div class="mt16"><button class="btn sec sm" data-act="autoRun"><span>现在查一次（只看不提交）</span></button></div>
+    <dl class="kv mt16"><dt>谁开的</dt><dd>${st.owner?esc(st.owner):'—'}</dd><dt>上次检查</dt><dd>${last}</dd><dt>结果</dt><dd>${esc(st.lastResult||'—')}</dd></dl>
+    <p class="hint">开着以后每 10 分钟去看一次库街区：线上轮换池过期了，就自动把「角色轮换池」「武器轮换池」和 Aion 的「活动唤取配置」换成新一期，「活动日历」有出入也会跟着改，提交说明里会写「自动换期」。库街区还没挂出新一期时，用预存的下一期。只动已经过期的页面，页面被别人先改过就不动。${limit}</p>
     ${st.log.length?`<div class="auto-log">${st.log.slice(0,6).map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:''}
   </div></div>`;
 }
+/* 设置页的排布：短的（登录、数据源）放第一排，长的（自动更新、无人值守）放第二排，两两等高；关于内容少，横跨整行 */
 function renderSet(){
   $('#view-set').innerHTML=`<div class="set">
     ${LIVE.accountPanel()}
+    <div class="panel"><div class="panel-h"><span class="panel-t">数据源</span></div><div class="panel-b"><dl class="kv wide"><dt>常驻四模块</dt><dd>api-v2.encore.moe（zh-Hans）</dd><dt>卡池、版本活动、活动日历、背景图</dt><dd>库街区官方 WIKI（wiki.kurobbs.com）</dd><dt>下一期卡池预存</dt><dd>官方游戏内公告（开池前一天发布）</dd></dl></div></div>
     ${updatePanel()}
     ${autoPanel()}
-    <div class="panel"><div class="panel-h"><span class="panel-t">数据源</span></div><div class="panel-b"><dl class="kv wide"><dt>常驻四模块</dt><dd>api-v2.encore.moe（zh-Hans）</dd><dt>卡池、版本活动、活动日历、背景图</dt><dd>库街区官方 WIKI（wiki.kurobbs.com）</dd><dt>下一期卡池预存</dt><dd>官方游戏内公告（开池前一天发布）</dd></dl></div></div>
-    <div class="panel"><div class="panel-h"><span class="panel-t">关于</span></div><div class="panel-b"><dl class="kv"><dt>版本</dt><dd>${esc(LIVE.version)}</dd><dt>贴图</dt><dd>鸣潮解包 UI，版权归库洛游戏所有</dd></dl></div></div>
+    <div class="panel span2"><div class="panel-h"><span class="panel-t">关于</span></div><div class="panel-b"><dl class="kv row"><dt>版本</dt><dd>${esc(LIVE.version)}</dd><dt>贴图</dt><dd>鸣潮解包 UI，版权归库洛游戏所有</dd></dl></div></div>
     ${bgPanel()}
   </div>`;
 }

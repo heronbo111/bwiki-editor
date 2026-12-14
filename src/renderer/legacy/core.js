@@ -195,7 +195,7 @@ function renderDash(){
   $('#view-dash').innerHTML=`
   <div class="row g4">${PAGES.map(tileHTML).join('')}</div>
   <div class="row g2 mt16">
-    <section class="panel qbox">
+    <section class="panel">
       <div class="panel-h"><span class="panel-t">待处理</span><button class="btn sec sm" data-act="detect"><i class="ico i-refresh"></i><span>重新检测</span></button></div>
       <div class="panel-b q-list">${q.length?q.map(qHTML).join(''):'<div class="empty"><span>暂无待处理事项，您做的很好！</span></div>'}</div>
     </section>

@@ -212,7 +212,7 @@ interface Bridge {
   nextSet(kind: string, input: NextInput): Promise<NextPools>;
   nextClear(kind: string): Promise<NextPools>;
   poolImages(input: { role: PoolPageInput; weapon: PoolPageInput }): Promise<PoolImages>;
-  wallpaperRefresh(force: boolean, have: string[]): Promise<WallpaperRefresh>;
+  wallpaperRefresh(have: string[]): Promise<WallpaperRefresh>;
   wallpaperRemove(id: string): Promise<Wallpaper[]>;
   poolText(input: { kind: string; text: string; fields: PoolFields }): Promise<string>;
   aion(text: string): Promise<AionData>;
@@ -250,7 +250,7 @@ interface Live {
   openLogin(): void;
   showAccount(me: Account | null): void;
   poolImages(input: { role: PoolPageInput; weapon: PoolPageInput }): Promise<PoolImages>;
-  wallpaperRefresh(force: boolean, have: string[]): Promise<WallpaperRefresh>;
+  wallpaperRefresh(have: string[]): Promise<WallpaperRefresh>;
   wallpaperRemove(id: string): Promise<Wallpaper[]>;
   poolText(kind: string, text: string, fields: PoolFields): Promise<string>;
   updateGet(): Promise<UpdateView>;
@@ -309,7 +309,7 @@ const LIVE: Live = {
   nextSet: (kind, input) => bwiki.nextSet(kind, input),
   nextClear: (kind) => bwiki.nextClear(kind),
   poolImages: (input) => bwiki.poolImages(input),
-  wallpaperRefresh: (force, have) => bwiki.wallpaperRefresh(force, have),
+  wallpaperRefresh: (have) => bwiki.wallpaperRefresh(have),
   wallpaperRemove: (id) => bwiki.wallpaperRemove(id),
   updateGet: () => bwiki.updateGet(),
   updateSet: (prefs) => bwiki.updateSet(prefs),

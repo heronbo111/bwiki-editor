@@ -189,10 +189,14 @@ em{font-style:normal}
 .cd.gone::before{background:var(--ink3)}
 
 /* ---------- 总览 ---------- */
-.tile,.qbox{position:relative;padding:16px 18px 14px;border-radius:6px;background:var(--glass2);border:1px solid rgba(232,228,218,.26);backdrop-filter:blur(8px)}
+.tile{position:relative;padding:16px 18px 14px;border-radius:6px;background:var(--glass2);border:1px solid rgba(232,228,218,.26);backdrop-filter:blur(8px)}
 .tile{transition:border-color .18s,transform .18s}
 .tile:hover{border-color:rgba(248,238,213,.7);transform:translateY(-2px)}
-.qbox .empty{padding:40px 16px}
+/* 待处理这一块和右边的列表一个样：带底色的框；没有待办时框也占满同样高 */
+#view-dash .row.g2>.panel{display:flex;flex-direction:column}
+.q-list{flex:1;display:flex;flex-direction:column}
+.q-list .q{flex:none}
+.q-list .empty{flex:1;display:flex;align-items:center;justify-content:center;background:var(--glass);border-radius:6px}
 .tile .nm{font-size:17px;font-weight:700;letter-spacing:.5px}
 .tile .rv{margin-top:6px;font-size:12.5px;color:var(--ink2)}
 .tile .rv b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
@@ -338,6 +342,12 @@ em{font-style:normal}
 
 /* ---------- 设置 ---------- */
 .set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+/* 每块内容顶上对齐，说明文字贴底；关于那一块横跨两列 */
+.set .panel-b{display:flex;flex-direction:column}
+.set .panel-b>.hint{margin-top:auto;padding-top:10px}
+.set .panel-b>.mt16:last-child{margin-top:auto}
+.set .span2{grid-column:1/-1}
+.kv.row{grid-template-columns:96px minmax(0,1fr) 96px minmax(0,1fr)}
 .set .field>span{color:var(--ink2)}
 .set .inp{background:rgba(16,19,26,.66);border-color:rgba(232,228,218,.34);color:var(--ink)}
 .set .inp::placeholder{color:rgba(242,239,232,.4)}

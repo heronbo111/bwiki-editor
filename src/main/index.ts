@@ -102,8 +102,8 @@ function register(): void {
   handle('bwiki:next-clear', async (kind: PoolKind) => nextpool.clear(kind));
   handle('bwiki:pool-images', (input: Record<PoolKind, PoolPageInput>) => fetchPoolImages(input));
   // have 是自带壁纸里的角色名：这些角色已经有了，不再收同一个人的图
-  handle('bwiki:wallpaper-refresh', (force?: boolean, have?: unknown) =>
-    wallpapers.refresh(!!force, Array.isArray(have) ? have.filter((x) => typeof x === 'string') : []),
+  handle('bwiki:wallpaper-refresh', (have?: unknown) =>
+    wallpapers.refresh(Array.isArray(have) ? have.filter((x) => typeof x === 'string') : []),
   );
   handle('bwiki:wallpaper-remove', async (id: string) => wallpapers.remove(id));
   handle('bwiki:pool-text', async (input: { kind: PoolKind; text: string; fields: PoolFields }) =>

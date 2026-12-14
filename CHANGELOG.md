@@ -13,6 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Changed: the edit summary of a period switch names where the data came from (Kuro Wiki, stored period or official notice).
 - Added: automatic updates. Settings has three switches — check for a new version at startup, download it automatically, install it while the computer is idle — and a button to check by hand.
 - Changed: backgrounds now come from the Kuro Wiki wallpaper collection. New wallpapers are added on their own; the first run takes those uploaded in the last 90 days.
+- Removed: the "check for new wallpapers" button. New wallpapers are still collected automatically when the app starts.
+- Changed: the to-do panel on the overview now matches the upcoming milestones panel beside it: same header line, same filled box, same height.
+- Changed: the settings page is rearranged so the panels line up: the short ones share the first row, the long ones share the second, and About spans the full width.
 
 ### 中文
 
@@ -20,6 +23,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 调整：换期的修改说明里写明数据来自哪里（库街区、预存或官方公告）。
 - 新增：自动更新。设置页有三个开关——启动时检查新版本、有新版本自动下载、空闲时自动安装——还有一个手动检查的按钮。
 - 调整：背景图改从库街区壁纸合集取，新出的图会自动加进来，第一次只收最近 90 天上传的。
+- 去掉：「看看有没有新图」按钮。新出的图在启动时照样自动收进来。
+- 调整：总览页的「待处理」和右边的「近期节点」做成一个样：标题线、带底色的框、高度都一样。
+- 调整：设置页重新排布，短的放第一排，长的放第二排，两两等高；「关于」横跨整行。
 
 ## [0.1.0] - 2026-12-14
 

@@ -10,7 +10,7 @@ import { kuroPost } from './kuro';
 const CATALOGUE = 1342; // 影像收录 > 壁纸合集
 const FIRST_DAYS = 90; // 第一次跑只收最近这么多天新传到库街区的
 const PER_RUN = 24; // 一次最多取这么多张，免得卡住
-const CHECK_GAP_MS = 12 * 60 * 60 * 1000; // 不是手动点的话，一天查两次就够
+const CHECK_GAP_MS = 12 * 60 * 60 * 1000; // 一天查两次就够
 const VERSION = 2; // 清单的格式版本：第 2 版里「看过的」记的是图片地址
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) BWikiEditor/0.1.0';
 
@@ -166,10 +166,9 @@ async function save(x: Found): Promise<string | null> {
 
 let running: Promise<RefreshResult> | null = null;
 
-// 同时只跑一遍：启动时自动查和手动点「看看有没有新图」撞上了，就等同一个结果
-export function refresh(force = false, have: string[] = []): Promise<RefreshResult> {
-  // 它要是只在等间隔没真查，手动点的这次接着真查一遍
-  const job = running ? running.then((r) => (force && !r.checked ? run(true, have) : r)) : run(force, have);
+// 同时只跑一遍：启动时和进设置页各要一次的话，就等同一个结果
+export function refresh(have: string[] = []): Promise<RefreshResult> {
+  const job = running ?? run(have);
   running = job;
   void job
     .finally(() => {
@@ -179,10 +178,10 @@ export function refresh(force = false, have: string[] = []): Promise<RefreshResu
   return job;
 }
 
-async function run(force: boolean, have: string[]): Promise<RefreshResult> {
+async function run(have: string[]): Promise<RefreshResult> {
   const s = readStore();
   const first = s.v !== VERSION;
-  if (!force && !first && s.lastCheck && Date.now() - Date.parse(s.lastCheck) < CHECK_GAP_MS) {
+  if (!first && s.lastCheck && Date.now() - Date.parse(s.lastCheck) < CHECK_GAP_MS) {
     return { items: shown(s), added: [], checked: false };
   }
   const found = await scan();

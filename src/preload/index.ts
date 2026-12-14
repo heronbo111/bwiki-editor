@@ -39,10 +39,9 @@ contextBridge.exposeInMainWorld('bwiki', {
   nextClear: (kind: string) => invoke('bwiki:next-clear', kind),
   poolImages: (input: unknown) =>
     invoke<{ role: Record<string, string>; weapon: Record<string, string> }>('bwiki:pool-images', input),
-  wallpaperRefresh: (force: boolean, have: string[]) =>
+  wallpaperRefresh: (have: string[]) =>
     invoke<{ items: { id: string; name: string; src: string; addedAt: string }[]; added: string[]; checked: boolean }>(
       'bwiki:wallpaper-refresh',
-      force,
       have,
     ),
   wallpaperRemove: (id: string) =>

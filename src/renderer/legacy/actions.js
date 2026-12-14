@@ -402,11 +402,6 @@ const ACT={
       try{await LIVE.wallpaperRemove(id)}catch(e){toast('没删掉：'+e.message);return}
     }
     BG.del(id);renderSet();
-  },
-  async bgCheck(t){
-    t.disabled=true;
-    try{await BG.check()}catch(e){toast('没查成：'+e.message)}
-    finally{t.disabled=false}
   }
 };
 document.addEventListener('click',e=>{

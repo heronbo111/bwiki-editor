@@ -120,12 +120,11 @@
     save(); apply(); restart();
   }
   // 向主进程要一遍：先把本机存着的摆上，再去库街区看有没有新出的；自带壁纸里的角色名一起报上去
-  function loadAuto(force) {
+  function loadAuto() {
     var have = BUILTIN.map(function (x) { return x.name; });
-    return LIVE.wallpaperRefresh(force, have).then(function (r) {
+    return LIVE.wallpaperRefresh(have).then(function (r) {
       setAuto(r.items);
       if (r.added.length) toast('背景新加了 ' + r.added.length + ' 张' + (r.added.length <= 4 ? '：' + r.added.join('、') : '，设置里可以挑'));
-      else if (force) toast('没有新图');
       if (S.view === 'set') renderSet();
     });
   }
@@ -151,8 +150,7 @@
       st.auto = st.auto.filter(function (x) { return x.id !== id; });
       if (st.cur === id) st.cur = BUILTIN[0].id;
       save(); apply(); restart();
-    },
-    check: function () { return loadAuto(true); }
+    }
   };
 
   apply(true);
@@ -160,7 +158,7 @@
   // 背景面板要等这份脚本把 BG 准备好才能画
   if (window.renderSet) window.renderSet();
   // 启动时把本机已经存着的图摆上，再去库街区看看有没有新出的
-  loadAuto(false).catch(function () {});
+  loadAuto().catch(function () {});
 })();
 
 /* 左栏自己滚：滚到头或没滚到底的那一头淡掉 */
