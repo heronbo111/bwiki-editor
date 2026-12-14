@@ -47,6 +47,7 @@ contextBridge.exposeInMainWorld('bwiki', {
   wallpaperRemove: (id: string) =>
     invoke<{ id: string; name: string; src: string; addedAt: string }[]>('bwiki:wallpaper-remove', id),
   poolText: (input: unknown) => invoke<string>('bwiki:pool-text', input),
+  permText: (input: unknown) => invoke<string>('bwiki:perm-text', input),
   aion: (text: string) => invoke('bwiki:aion', text),
   calText: (text: string) => invoke('bwiki:cal-text', text),
   autoGet: (me?: string) => invoke('bwiki:auto-get', me),

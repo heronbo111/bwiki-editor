@@ -4,9 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AION_PAGE, planAion } from './aion';
 import { CAL_PAGE, planCal } from './calpage';
+import { fetchModules } from './encore';
 import { beijingMs, fetchPools, type KuroData } from './kuro';
 import * as nextpool from './nextpool';
 import { fetchNoticePools } from './notice';
+import { PERM_MODS, PERM_PAGE, moduleEnd, patchModule, readModule } from './permpage';
 import {
   POOL_PAGES,
   patchPool,
@@ -186,6 +188,50 @@ async function syncCal(kuro: KuroData, dryRun: boolean): Promise<string> {
   return `${label}：已改（${plan.summary}）`;
 }
 
+// 常驻活动：线上这一期已经结束、数据站又出了新一期，就把那个活动的参数换成新一期的
+async function syncPerm(dryRun: boolean): Promise<{ lines: string[]; nextEnd: number }> {
+  const page = await wiki.readPage(PERM_PAGE, 0);
+  const { modules } = await fetchModules();
+  const now = Date.now();
+  const lines: string[] = [];
+  const ready: string[] = [];
+  let text = page.text;
+  let upcoming = 0;
+  for (const name of PERM_MODS) {
+    const on = readModule(page.text, name);
+    const end = moduleEnd(on);
+    if (end > now && (!upcoming || end < upcoming)) upcoming = end;
+    const src = modules[name];
+    // 数据站上这一期的结束时间也算数：页面手工换过早于定时器的话，到点还是要来看一眼
+    const srcEnd = src ? moduleEnd(src) : 0;
+    if (srcEnd > now && (!upcoming || srcEnd < upcoming)) upcoming = srcEnd;
+    const expired = !!end && end <= now;
+    if (!src) {
+      if (expired) lines.push(`${name}：数据站上还是上一期，等它更新`);
+      continue;
+    }
+    const next = patchModule(text, name, src);
+    if (next === text) continue;
+    if (!expired) {
+      lines.push(`${name}：还没过期，但和数据站有出入，没动，请看一眼`);
+      continue;
+    }
+    text = next;
+    ready.push(name);
+    if (dryRun) lines.push(`${name}：会换成新一期（${src['开始时间']} → ${src['结束时间']}，数据站）`);
+  }
+  if (!ready.length) return { lines: lines.length ? lines : ['常驻活动：和数据站一致'], nextEnd: upcoming };
+  if (dryRun) return { lines, nextEnd: upcoming };
+  const names = ready.join('、');
+  try {
+    await wiki.edit({ title: PERM_PAGE, text, baserevid: page.revid, summary: `自动换期：${names}（数据站）` });
+  } catch (e) {
+    return { lines: [...lines, `常驻活动：没提交成：${msg(e)}`], nextEnd: upcoming };
+  }
+  await wiki.purge([PERM_PAGE]).catch(() => undefined);
+  return { lines: [...lines, `常驻活动：${names} 已换成新一期`], nextEnd: upcoming };
+}
+
 let running: Promise<AutoReport> | null = null;
 let planning: Promise<void> | null = null;
 let timer: NodeJS.Timeout | null = null;
@@ -203,21 +249,32 @@ async function job(dryRun: boolean): Promise<AutoReport> {
     lines.push(`库街区没取到数据：${msg(e)}`);
   }
   const me = await wiki.account().catch(() => null);
+  let permEnd = 0;
   if (!me) lines.push('没登录，没动');
   else if (st.owner && me.name !== st.owner) lines.push(`现在登录的是 ${me.name}，不是开无人值守的 ${st.owner}，没动`);
-  else if (kuro) {
-    // 下一期预存顺手收拾一遍：官方公告发了新的就存进来
-    lines.push(...(await nextpool.refresh(kuro)).warnings);
-    lines.push(...kuro.warnings);
-    for (const kind of ['role', 'weapon'] as PoolKind[]) lines.push(await syncPool(kind, kuro, dryRun));
-    lines.push(await syncAion(kuro, dryRun));
-    lines.push(await syncCal(kuro, dryRun));
+  else {
+    if (kuro) {
+      // 下一期预存顺手收拾一遍：官方公告发了新的就存进来
+      lines.push(...(await nextpool.refresh(kuro)).warnings);
+      lines.push(...kuro.warnings);
+      for (const kind of ['role', 'weapon'] as PoolKind[]) lines.push(await syncPool(kind, kuro, dryRun));
+      lines.push(await syncAion(kuro, dryRun));
+      lines.push(await syncCal(kuro, dryRun));
+    }
+    try {
+      const perm = await syncPerm(dryRun);
+      lines.push(...perm.lines);
+      permEnd = perm.nextEnd;
+    } catch (e) {
+      lines.push(`常驻活动：没取到数据：${msg(e)}`);
+    }
   }
   if (!dryRun) {
     const d = new Date(at);
     const head = `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     // 没办成的过 2 小时再看；办完了就等下一个截止时间
-    const end = kuro ? nextEnd(kuro) : 0;
+    const ends = [kuro ? nextEnd(kuro) : 0, permEnd].filter(Boolean);
+    const end = ends.length ? Math.min(...ends) : 0;
     const waiting = lines.some((l) => WAITING.test(l));
     st.due = new Date(waiting ? Date.now() + RETRY_MS : end ? end + GRACE_MS : Date.now() + IDLE_MS).toISOString();
     st.dueWhy = waiting ? '等库街区更新' : end ? '' : '没找到截止时间';
@@ -286,7 +343,11 @@ function plan(): Promise<void> {
     const st = load();
     if (!st.enabled) return;
     try {
-      const end = nextEnd(await fetchPools(true));
+      const kuro = await fetchPools(true);
+      // 常驻活动页读不到就只看库街区
+      const permEnd = await syncPerm(true).then((p) => p.nextEnd, () => 0);
+      const ends = [nextEnd(kuro), permEnd].filter(Boolean);
+      const end = ends.length ? Math.min(...ends) : 0;
       st.due = new Date((end || Date.now() + IDLE_MS) + GRACE_MS).toISOString();
       st.dueWhy = end ? '' : '没找到截止时间';
     } catch {

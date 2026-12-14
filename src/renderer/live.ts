@@ -220,6 +220,7 @@ interface Bridge {
   wallpaperRefresh(have: string[]): Promise<WallpaperRefresh>;
   wallpaperRemove(id: string): Promise<Wallpaper[]>;
   poolText(input: { kind: string; text: string; fields: PoolFields }): Promise<string>;
+  permText(input: { name: string; text: string; fields: Record<string, string> }): Promise<string>;
   aion(text: string): Promise<AionData>;
   calText(text: string): Promise<CalPlan>;
   autoGet(me?: string): Promise<AutoView>;
@@ -260,6 +261,7 @@ interface Live {
   wallpaperRefresh(have: string[]): Promise<WallpaperRefresh>;
   wallpaperRemove(id: string): Promise<Wallpaper[]>;
   poolText(kind: string, text: string, fields: PoolFields): Promise<string>;
+  permText(name: string, text: string, fields: Record<string, string>): Promise<string>;
   updateGet(): Promise<UpdateView>;
   updateSet(prefs: Partial<UpdatePrefs>): Promise<UpdateView>;
   onUpdate(fn: (event: UpdateEvent) => void): void;
@@ -313,6 +315,7 @@ const LIVE: Live = {
   openLogin: loginDialog,
   showAccount,
   poolText: (kind, text, fields) => bwiki.poolText({ kind, text, fields }),
+  permText: (name, text, fields) => bwiki.permText({ name, text, fields }),
   next: (kuro) => bwiki.next(kuro),
   nextRefresh: (kuro) => bwiki.nextRefresh(kuro),
   nextSet: (kind, input) => bwiki.nextSet(kind, input),

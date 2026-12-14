@@ -10,6 +10,7 @@ import { loginWithCookie, loginWithPassword, loginWithWindow, logout, restore } 
 import { fetchPools, type KuroData } from './kuro';
 import * as nextpool from './nextpool';
 import { fetchNoticePools } from './notice';
+import { patchModule } from './permpage';
 import { patchPool, type PoolFields, type PoolKind } from './poolpage';
 import { fetchPoolImages, type PoolPageInput } from './poolimg';
 import * as update from './update';
@@ -121,6 +122,9 @@ function register(): void {
   handle('bwiki:wallpaper-remove', async (id: string) => wallpapers.remove(id));
   handle('bwiki:pool-text', async (input: { kind: PoolKind; text: string; fields: PoolFields }) =>
     patchPool(input.text, input.kind, input.fields),
+  );
+  handle('bwiki:perm-text', async (input: { name: string; text: string; fields: Record<string, string> }) =>
+    patchModule(input.text, input.name, input.fields),
   );
   handle('bwiki:aion', async (text: string) => {
     const kuro = await fetchPools();

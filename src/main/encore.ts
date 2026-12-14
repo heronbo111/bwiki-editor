@@ -154,10 +154,11 @@ function toTime(date: string, hm: string): number | null {
   return Number.isNaN(t) ? null : t;
 }
 
+// 一期从开始那天 04:00 跑到结束那天 03:59，和页面上写的起止时间一个口径
 function inWindow(item: any): boolean {
   const now = Date.now();
-  const s = toTime(item.start ?? '', '00:00');
-  const f = toTime(item.finish ?? '', '23:59');
+  const s = toTime(item.start ?? '', '04:00');
+  const f = toTime(item.finish ?? '', '03:59');
   return s !== null && f !== null && s <= now && now < f;
 }
 
@@ -166,7 +167,8 @@ function pickCurrent(items: any[]): any | null {
   if (!items?.length) return null;
   const flagged = items.find((x) => x.current);
   if (flagged && inWindow(flagged)) return flagged;
-  const covering = items.find(inWindow);
+  // 时间窗里真撞上两期就取开始得最晚的那一期
+  const covering = items.filter(inWindow).sort((a, b) => String(b.start).localeCompare(String(a.start)))[0];
   if (covering) return covering;
   const now = Date.now();
   const started = items.filter((x) => {

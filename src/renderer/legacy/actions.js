@@ -45,7 +45,7 @@ function apply(d){
   CALPLAN=d.cal??null;
   if(d.auto)AUTO=d.auto;
 }
-/* 把线上的四个页面、数据源和名单读一遍，填进页面状态；返回数据源带回来的提醒 */
+/* 把线上的四个页面、数据源和名单读一遍，填进页面状态 */
 async function refresh(){
   const d=await LIVE.loadAll();
   apply(d);
@@ -54,7 +54,6 @@ async function refresh(){
   try{localStorage.setItem(CACHE_KEY,JSON.stringify(d))}catch{}
   fillPoolImgs(d);
   fillRevs();
-  return [...d.encore.warnings,...d.kuro.warnings];
 }
 /* 卡池页在用的头像排在正文后面补：到了就把两张唤取页重画一遍，没取到就还留着原来的 */
 async function fillPoolImgs(d){
@@ -82,10 +81,9 @@ async function runDetect(){
   if(S.busy)return;
   S.busy=true;$('#scan').classList.add('on');
   try{
-    const warn=await refresh();
+    await refresh();
     const n=diffTotal(),k=buildQueue().length;
     toast(`检测完毕，常驻活动${n?'存在差异版本':'均为最新版本'}，目前待办事项${k}条`);
-    if(warn.length)toast(warn.join('；'));
   }catch(e){toast('检测没成功：'+e.message)}
   finally{S.busy=false;$('#scan').classList.remove('on');renderAll()}
 }
@@ -360,6 +358,16 @@ const ACT={
       openDiff(P_CAL,p.newText,p.summary);
     }catch(e){toast(e.message)}
   },
+  /* 常驻活动按数据站更新：先看差异再提交 */
+  async modFill(t){
+    const name=t.dataset.mod,src=ENCORE.modules[name];
+    if(!src)return toast('数据站还没给出这一期');
+    if(!cmpModule(name).diff)return toast('和数据站一致，不用换');
+    try{
+      const text=await LIVE.permText(name,S.pages[P_PERM].text,src);
+      openDiff(P_PERM,text,`更新${name}（数据站）`);
+    }catch(e){toast(e.message)}
+  },
   async autoToggle(){
     try{AUTO=await LIVE.autoSet(!AUTO.state.enabled);toast(AUTO.state.enabled?'无人值守开了，现在就去查一遍':'无人值守关了')}
     catch(e){toast(e.message)}
@@ -452,8 +460,6 @@ LIVE.win('state').then(winState).catch(()=>{});
   try{cached=JSON.parse(localStorage.getItem(CACHE_KEY)||'null')}catch{}
   if(cached){try{apply(cached);LIVE.showAccount(cached.account);renderAll()}catch(e){console.error('缓存渲染失败',e)}}
   $('#scan').classList.add('on');
-  let warn=[];
-  try{warn=await refresh()}catch(e){toast('没读到线上数据：'+e.message)}
+  try{await refresh()}catch(e){toast('没读到线上数据：'+e.message)}
   finally{$('#scan').classList.remove('on');renderAll()}
-  if(warn.length)toast(warn.join('；'));
 })();

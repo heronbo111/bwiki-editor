@@ -145,7 +145,11 @@ function buildQueue(){
   const ended=calRows().filter(r=>r.state==='ended');
   if(ended.length)q.push({sev:'mid',tt:`活动日历存在已过期内容 ${ended.length} 条`,act:'去清理',go:'cal'});
   if(CALPLAN&&CALPLAN.status==='ready')q.push({sev:'mid',tt:`活动日历和库街区不一致 ${CALPLAN.rows.filter(r=>r.state==='add'||r.state==='time').length} 处`,act:'去核对',go:'cal'});
-  for(const m of MODS){const i=modInfo(m);if(i.urgent)q.push({sev:'low',tt:`${m} 即将轮换`,act:'看模块',go:'perm',mod:m})}
+  for(const m of MODS){
+    const i=modInfo(m);
+    if(i.en&&i.en<NOW&&i.diff)q.push({sev:'mid',tt:`${m} 已结束，线上还是上一期`,act:'去更新',go:'perm',mod:m});
+    else if(i.urgent)q.push({sev:'low',tt:`${m} 即将轮换`,act:'看模块',go:'perm',mod:m});
+  }
   const a=AION.plan;
   if(a){
     if(a.status==='missing')q.push({sev:'mid',tt:`唤取配置页换期还缺 ${a.missing.length} 个素材`,act:'去查看',go:'aion'});
@@ -224,5 +228,5 @@ function renderPerm(){
     <dl class="kv"><dt>本期</dt><dd>${esc(i.start||'—')} → ${esc(i.end||'—')}（${i.left}）</dd><dt>字段</dt><dd>${i.rows.length} 个，另有 ${i.keep} 个沿用线上</dd>${rec.length?`<dt>推荐</dt><dd><span class="elemrow">${rec.map(e=>`<span class="e">${ELEM[e]?`<i class="elico el-${ELEM[e]}"></i>`:''}<span>${esc(e)}</span></span>`).join('')}</span></dd>`:''}</dl></div></div>`;
   const tab=(k,t)=>`<span class="tab ${S.permTab===k?'on':''}" data-ptab="${k}"><span>${t}</span></span>`;
   $('#view-perm').innerHTML=`<div class="dock">${infos.map(modCard).join('')}</div>
-  <div class="row g2 mt16"><div class="panel"><div class="panel-h"><div class="tabs">${tab('cmp','字段对照')}${tab('raw','线上原文')}</div></div><div class="panel-b">${permBody(i)}</div></div>${side}</div>`;
+  <div class="row g2 mt16"><div class="panel"><div class="panel-h"><div class="tabs">${tab('cmp','字段对照')}${tab('raw','线上原文')}</div>${i.diff?`<button class="btn pri sm" data-act="modFill" data-mod="${esc(i.name)}"><span>按数据站更新</span></button>`:''}</div><div class="panel-b">${permBody(i)}</div></div>${side}</div>`;
 }

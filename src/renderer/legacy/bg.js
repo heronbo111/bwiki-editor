@@ -129,7 +129,6 @@
     var have = BUILTIN.map(function (x) { return x.name; });
     return LIVE.wallpaperRefresh(have).then(function (r) {
       setAuto(r.items);
-      if (r.added.length) toast('背景新加了 ' + r.added.length + ' 张' + (r.added.length <= 4 ? '：' + r.added.join('、') : '，设置里可以挑'));
       if (S.view === 'set') renderSet();
     });
   }
