@@ -55,6 +55,10 @@ contextBridge.exposeInMainWorld('bwiki', {
   onAuto: (fn: (report: { at: string; dryRun: boolean; lines: string[] }) => void) => {
     ipcRenderer.on('bwiki:auto-event', (_event, report) => fn(report));
   },
+  win: (action: string) => invoke<{ fullscreen: boolean; maximized: boolean }>('bwiki:win', action),
+  onWinState: (fn: (state: { fullscreen: boolean; maximized: boolean }) => void) => {
+    ipcRenderer.on('bwiki:win-state', (_event, state) => fn(state));
+  },
   edit: (input: { title: string; text: string; baserevid: number; summary: string }) =>
     invoke<EditResult>('bwiki:edit', input),
   compare: (fromrev: number, torev: number) => invoke('bwiki:compare', fromrev, torev),

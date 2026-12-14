@@ -425,6 +425,15 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeDrawer()}});
 
+/* ---------- 窗口按钮 ---------- */
+/* 最小化、全屏/窗口化、关闭点一下就办；顶栏空白处双击切换最大化；F11 切全屏 */
+function winState(s){document.body.classList.toggle('full',!!s.fullscreen);const b=document.querySelector('[data-win=full]');if(b)b.title=s.fullscreen?'窗口化（F11）':'全屏（F11）'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-win]');if(b)LIVE.win(b.dataset.win).then(winState).catch(()=>{})});
+document.querySelector('.topbar').addEventListener('dblclick',e=>{if(e.target.closest('.tb-right,.winctl'))return;LIVE.win('max')});
+document.addEventListener('keydown',e=>{if(e.key==='F11'){e.preventDefault();LIVE.win('full').then(winState).catch(()=>{})}});
+LIVE.onWinState(winState);
+LIVE.win('state').then(winState).catch(()=>{});
+
 /* ---------- 10. 启动 ---------- */
 (async function init(){
   document.body.insertAdjacentHTML('beforeend','<input type="file" id="bgFile" accept="image/*" multiple hidden>');

@@ -195,6 +195,11 @@ interface UpdateEvent {
   info: UpdateInfo | null;
 }
 
+interface WinState {
+  fullscreen: boolean;
+  maximized: boolean;
+}
+
 interface Bridge {
   version(): Promise<string>;
   account(): Promise<Account | null>;
@@ -221,6 +226,8 @@ interface Bridge {
   autoSet(on: boolean): Promise<AutoView>;
   autoRun(): Promise<AutoReport>;
   onAuto(fn: (report: AutoReport) => void): void;
+  win(action: string): Promise<WinState>;
+  onWinState(fn: (state: WinState) => void): void;
   edit(input: EditInput): Promise<EditResult>;
   compare(fromrev: number, torev: number): Promise<unknown>;
   codexList(kind: 'category' | 'prefix', name: string): Promise<string[]>;
@@ -266,6 +273,8 @@ interface Live {
   autoSet(on: boolean): Promise<AutoView>;
   autoRun(): Promise<AutoReport>;
   onAuto(fn: (report: AutoReport) => void): void;
+  win(action: string): Promise<WinState>;
+  onWinState(fn: (state: WinState) => void): void;
 }
 
 declare global {
@@ -320,6 +329,8 @@ const LIVE: Live = {
   autoSet: (on) => bwiki.autoSet(on),
   autoRun: () => bwiki.autoRun(),
   onAuto: (fn) => bwiki.onAuto(fn),
+  win: (action) => bwiki.win(action),
+  onWinState: (fn) => bwiki.onWinState(fn),
 };
 window.LIVE = LIVE;
 

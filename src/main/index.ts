@@ -28,6 +28,7 @@ function createWindow(): void {
     height: 900,
     minWidth: 960,
     minHeight: 600,
+    frame: false, // 系统标题栏不要，最小化、全屏、关闭放在页面右上角
     backgroundColor: '#0b0d12',
     autoHideMenuBar: true,
     title: 'BWiki 编辑器',
@@ -38,6 +39,14 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   });
+  // 窗口大小状态变了就告诉页面，中间那个按钮换图标
+  const pushWin = (): void => {
+    main?.webContents.send('bwiki:win-state', winState());
+  };
+  main.on('enter-full-screen', pushWin);
+  main.on('leave-full-screen', pushWin);
+  main.on('maximize', pushWin);
+  main.on('unmaximize', pushWin);
   // 页面里点「去 BWiki 看」这类链接，交给系统默认的浏览器打开
   main.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\/(wiki\.biligame\.com|github\.com)\//.test(url)) void shell.openExternal(url);
@@ -51,6 +60,10 @@ function createWindow(): void {
 }
 
 type Reply = { ok: true; data: unknown } | { ok: false; message: string };
+
+function winState(): { fullscreen: boolean; maximized: boolean } {
+  return { fullscreen: !!main?.isFullScreen(), maximized: !!main?.isMaximized() };
+}
 
 // 出了错也照常回话，页面那边自己拿 message 提示
 function handle(name: string, job: (...args: any[]) => Promise<unknown>): void {
@@ -117,6 +130,16 @@ function register(): void {
   handle('bwiki:auto-get', (me?: string) => auto.view(me));
   handle('bwiki:auto-set', (on: boolean) => auto.setEnabled(on));
   handle('bwiki:auto-run', () => auto.run(true));
+  // 页面右上角那三个窗口按钮：最小化、全屏/窗口化、关闭；顶栏双击是最大化；state 只读状态
+  handle('bwiki:win', async (action: string) => {
+    if (main && action !== 'state') {
+      if (action === 'min') main.minimize();
+      else if (action === 'full') main.setFullScreen(!main.isFullScreen());
+      else if (action === 'max') main.isMaximized() ? main.unmaximize() : main.maximize();
+      else if (action === 'close') main.close();
+    }
+    return winState();
+  });
   handle('bwiki:edit', async (input: wiki.EditInput) => {
     let result: { revid: number };
     try {

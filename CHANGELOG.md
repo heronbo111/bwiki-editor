@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 本文件记录本项目的更新，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [0.1.1] - 2026-12-14
 
 ### English
 
@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Changed: unattended mode no longer checks every 10 minutes. It records the nearest end time — the two convene periods and the version activities — and checks one minute after it; if the switch could not be made, it looks again two hours later. Settings shows the next run time.
 - Changed: the background switcher keeps five dots however many wallpapers there are, and deleting a wallpaper moved behind an Edit button in the background panel.
 - Changed: the settings page keeps one note only, the wallpaper disclaimer, and its buttons sit further from the blocks above them.
+- Added: the window has no system title bar any more. Minimize, fullscreen / windowed and close sit in the top-right corner of the page in the app's own style; double-click the top bar to maximize, F11 toggles fullscreen.
 
 ### 中文
 
@@ -32,6 +33,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 调整：无人值守不再每 10 分钟查一次。改成记下最近的一个截止时间（两个轮换池和版本活动的结束时间），到点过 1 分钟再查；没换成的话过 2 小时再看。下次到点的时间写在设置页里。
 - 调整：背景图再多，右上角的圆点也只留五个；删图改成点背景面板的「编辑」后才出现小叉。
 - 调整：设置页只留一条说明（背景图来源声明），按钮和上面的板块之间多留了空。
+- 新增：窗口去掉了系统标题栏。最小化、全屏/窗口化、关闭做成页面右上角的三个按钮；顶栏空白处双击最大化，F11 切换全屏。
 
 ## [0.1.0] - 2026-12-14
 
@@ -51,4 +53,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 轮换池和活动日历的无人值守换期。
 - 背景轮播：自带壁纸，新角色海报自动加入。
 
+[0.1.1]: https://github.com/heronbo111/bwiki-editor/releases/tag/v0.1.1
 [0.1.0]: https://github.com/heronbo111/bwiki-editor/releases/tag/v0.1.0
