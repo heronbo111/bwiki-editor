@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 本文件记录本项目的更新，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.3] - 2026-12-15
+
+### English
+
+- Fixed: the folder picked in the installer was ignored and the app still went to the default place under the user profile. The address page now comes after the "who is this for" step that resets the target folder, so the chosen folder is kept.
+- Changed: the install address can be typed in directly. It is checked before installing, and a folder that cannot be written to keeps you on the page.
+
+### 中文
+
+- 修复：安装器里选的文件夹没生效，软件还是装到了用户目录下的默认位置。原因是安装地址页排在了「给谁装」那一页前面，而那一页会把安装位置重置成默认值；现在地址页排在它后面，选的盘不会再被改掉。
+- 调整：安装地址可以直接手动输入，安装前会先检查这个位置能不能写，写不进去就停在这一页让你改。
+
 ## [0.1.2] - 2026-12-15
 
 ### English
@@ -79,6 +91,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 轮换池和活动日历的无人值守换期。
 - 背景轮播：自带壁纸，新角色海报自动加入。
 
+[0.1.3]: https://github.com/heronbo111/bwiki-editor/releases/tag/v0.1.3
 [0.1.2]: https://github.com/heronbo111/bwiki-editor/releases/tag/v0.1.2
 [0.1.1]: https://github.com/heronbo111/bwiki-editor/releases/tag/v0.1.1
 [0.1.0]: https://github.com/heronbo111/bwiki-editor/releases/tag/v0.1.0

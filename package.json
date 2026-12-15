@@ -1,6 +1,6 @@
 {
   "name": "bwiki-editor",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "Desktop editor for the Wuthering Waves BWiki homepage modules / 鸣潮 BWiki 首页模块的桌面编辑工具",
   "main": "dist/main/index.js",

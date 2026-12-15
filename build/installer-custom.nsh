@@ -92,12 +92,10 @@ Var bwSY
   StrCpy $isForceCurrentInstall "1"
 !macroend
 
-!macro customWelcomePage
-  Page custom bwDirPage bwDirPageLeave
-!macroend
-
-# 安装进度页出现后，盖上自己的画面
+# 安装地址页必须排在「给谁装」那一页后面。那一页一露面就会把 $INSTDIR 重置成默认的
+# 当前用户目录，排在它前面的话用户选的 D 盘会被它改回 C 盘。
 !macro customPageAfterChangeDir
+  Page custom bwDirPage bwDirPageLeave
   !define MUI_PAGE_CUSTOMFUNCTION_SHOW bwProgressShow
 !macroend
 
@@ -122,11 +120,19 @@ Var bwSY
   StrCpy $bwInstalled "1"
   SendMessage $bwBar ${PBM_SETPOS} 100 0
   SendMessage $bwPct ${WM_SETTEXT} 0 "STR:100%"
-  # 桌面快捷方式没勾，就把模板刚建的那个删掉
-  ${if} $bwDesktop == "0"
+  # 快捷方式这里自己建。模板那套「保留旧快捷方式」的逻辑一旦判定要保留、旧链接又不在了，
+  # 就一个都不建，装完桌面上空空的。
+  CreateShortCut "$newStartMenuLink" "$appExe" "" "$appExe" 0 "" "" "${APP_DESCRIPTION}"
+  WinShell::SetLnkAUMI "$newStartMenuLink" "${APP_ID}"
+  ClearErrors
+  ${if} $bwDesktop != "0"
+    CreateShortCut "$newDesktopLink" "$appExe" "" "$appExe" 0 "" "" "${APP_DESCRIPTION}"
+    WinShell::SetLnkAUMI "$newDesktopLink" "${APP_ID}"
+    ClearErrors
+  ${else}
     Delete "$newDesktopLink"
-    System::Call 'shell32::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
   ${endif}
+  System::Call 'shell32::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
   # 开机自动启动：写当前用户的启动项；没勾就清掉
   ${if} $bwAutoStart == "1"
     WriteRegStr HKCU "${BW_RUN_KEY}" "${APP_FILENAME}" "$\"$appExe$\""
@@ -488,6 +494,11 @@ Var bwSY
     ${if} $bwPage == 1
     ${orif} $bwPage == 11
       !ifndef BUILD_UNINSTALLER
+        # 先确认地址能用，不合格就停在这一页
+        Call bwUseDir
+        ${If} $0 != "1"
+          Return
+        ${EndIf}
         # 自定地址在点「安装」时就写回去，不依赖页面离开回调
         StrCpy $INSTDIR $bwDir
         # 安装段会重新初始化插件目录，先给它备好一个独立工作区和要用的插件
@@ -523,6 +534,12 @@ Var bwSY
 # ===== 安装进度页 =====
 !macro bwProgressPage page busyTitle winTitle
   Function ${BW_PRE}bwProgressShow
+    # 「给谁装」那一页会把安装地址重置成默认值，用户选的盘在这里兜回来
+    !ifndef BUILD_UNINSTALLER
+      ${if} $bwDir != ""
+        StrCpy $INSTDIR $bwDir
+      ${endif}
+    !endif
     Call ${BW_PRE}bwProgressBegin
     StrCpy $bwSmooth 0
     StrCpy $bwState 0
@@ -671,6 +688,87 @@ Var bwSY
     ${endif}
   FunctionEnd
 
+  # 把框里的地址收拾干净：去掉两头的空格引号、去掉末尾多余的反斜杠，
+  # 再检查是不是「盘符:\...」的样子、长度够不够、这个位置能不能写进去
+  Function bwUseDir
+    Push $R1
+    Push $R2
+    Push $R3
+    ${NSD_GetText} $bwPath $R0
+    # 两头去空白和引号
+    StrCpy $R2 0
+    ${Do}
+      StrCpy $R1 $R0 1
+      ${If} $R1 == " "
+      ${OrIf} $R1 == "$\t"
+      ${OrIf} $R1 == "$\r"
+      ${OrIf} $R1 == "$\n"
+      ${OrIf} $R1 == "$\""
+        StrCpy $R0 $R0 "" 1
+      ${Else}
+        ${ExitDo}
+      ${EndIf}
+      IntOp $R2 $R2 + 1
+    ${LoopUntil} $R2 > 20
+    StrCpy $R2 0
+    ${Do}
+      StrCpy $R1 $R0 1 -1
+      ${If} $R1 == " "
+      ${OrIf} $R1 == "$\t"
+      ${OrIf} $R1 == "$\r"
+      ${OrIf} $R1 == "$\n"
+      ${OrIf} $R1 == "$\""
+        StrCpy $R0 $R0 -1
+      ${Else}
+        ${ExitDo}
+      ${EndIf}
+      IntOp $R2 $R2 + 1
+    ${LoopUntil} $R2 > 20
+    # 末尾多出来的反斜杠去掉，盘符根（D:\）留着
+    ${Do}
+      StrLen $R3 $R0
+      ${If} $R3 <= 3
+        ${ExitDo}
+      ${EndIf}
+      StrCpy $R1 $R0 1 -1
+      ${If} $R1 != "\"
+        ${ExitDo}
+      ${EndIf}
+      StrCpy $R0 $R0 -1
+    ${LoopUntil} $R3 == 0
+    StrLen $R2 $R0
+    StrCpy $R3 $R0 1 1
+    ${If} $R2 < 3
+    ${OrIf} $R3 != ":"
+      MessageBox MB_OK|MB_ICONEXCLAMATION "这个地址不对，要写成 D:\bwiki-editor 这样的样子。"
+      StrCpy $0 0
+      Goto bwUseDirDone
+    ${EndIf}
+    ${If} $R2 > 180
+      MessageBox MB_OK|MB_ICONEXCLAMATION "这个地址太长了，换一个短一点的。"
+      StrCpy $0 0
+      Goto bwUseDirDone
+    ${EndIf}
+    # 先建出来，再试着往里写个临时文件，写不进去就说明这个位置用不了
+    CreateDirectory "$R0"
+    ClearErrors
+    FileOpen $R1 "$R0\.bw-write-test" w
+    ${If} ${Errors}
+      MessageBox MB_OK|MB_ICONEXCLAMATION "这个位置写不进去，可能没权限，换一个地方吧。"
+      StrCpy $0 0
+      Goto bwUseDirDone
+    ${EndIf}
+    FileClose $R1
+    Delete "$R0\.bw-write-test"
+    StrCpy $bwDir "$R0"
+    SendMessage $bwPath ${WM_SETTEXT} 0 "STR:$bwDir"
+    StrCpy $0 1
+    bwUseDirDone:
+    Pop $R3
+    Pop $R2
+    Pop $R1
+  FunctionEnd
+
   Function bwDirPage
     StrCpy $bwDir $INSTDIR
     ${if} $bwDesktop == ""
@@ -682,9 +780,9 @@ Var bwSY
     !insertmacro bwHead 1 "BWiki 编辑器 安装"
     ${if} $bwBroken == 0
       !insertmacro bwLabel $0 ${BW_X} 30 ${BW_WID} 44 "选择安装地址" $bwFontTitle ${BW_INK}
-      !insertmacro bwLabel $0 ${BW_X} 84 ${BW_WID} 22 "默认装在这里，想换地方就点「浏览」。" $bwFontSub ${BW_MUTE}
+      !insertmacro bwLabel $0 ${BW_X} 84 ${BW_WID} 22 "地址可以直接改，也可以点「浏览」挑文件夹。" $bwFontSub ${BW_MUTE}
       !insertmacro bwBmp $0 ${BW_X} 118 ${BW_WID} 52 field
-      nsDialogs::CreateControl EDIT 0x54000000|0x0004|0x0800 0 417 124 246 40 "$bwDir"
+      nsDialogs::CreateControl EDIT 0x54000000|0x0080 0 417 124 246 40 "$bwDir"
       Pop $bwPath
       !insertmacro bwTop $bwPath
       SendMessage $bwPath ${WM_SETFONT} $bwFontSmall 1
@@ -703,6 +801,11 @@ Var bwSY
 
   Function bwDirPageLeave
     ${if} $bwBroken == 0
+      Call bwUseDir
+      ${If} $0 != "1"
+        # 地址不合格就停在当前页，让用户改完再走
+        Abort
+      ${EndIf}
       ${NSD_KillTimer} bwTick
       StrCpy $INSTDIR $bwDir
     ${endif}
