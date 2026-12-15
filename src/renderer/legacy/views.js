@@ -26,17 +26,17 @@ function ph(kind,name){const u=(POOLIMG[kind]||{})[name];return u?`<i class="ph"
 function cmpTable(rows){
   return `<table class="ftab"><thead><tr><th>字段</th><th>线上</th><th>库街区</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.same?'':'diff'}"><td class="k"><span>${esc(r.k)}</span></td><td><span>${r.on?esc(r.on):'<em class="na">—</em>'}</span></td><td><span>${esc(r.src)}</span></td><td><span class="tag ${r.keep?'keep':r.same?'same':'dif'}">${r.keep?'沿用线上':r.same?'一致':'不一致'}</span></td></tr>`).join('')}</tbody></table>`;
 }
-/* 下一期预存：官方公告开池前一天会发出来，点一下就能存进来；也可以自己先填 */
+/* 下一期预存：前瞻出来就能先填，没公布的部分留空，官方公告开池前一天发出来再补齐 */
 function renderNext(kind){
-  const f=nextFields(kind);
+  const f=nextFields(kind),lack=nextMissing(kind),cell=v=>v?esc(v):'<em class="na">—</em>';
   const btns=f
-    ?`<button class="btn pri sm" data-act="nextFill" data-kind="${kind}"><span>换成这一期</span></button><button class="btn sec sm" data-act="nextEdit" data-kind="${kind}"><span>改一下</span></button><button class="btn ghost sm" data-act="nextClear" data-kind="${kind}"><span>删掉</span></button>`
+    ?`${lack.length?'':`<button class="btn pri sm" data-act="nextFill" data-kind="${kind}"><span>换成这一期</span></button>`}<button class="btn sec sm" data-act="nextEdit" data-kind="${kind}"><span>改一下</span></button><button class="btn ghost sm" data-act="nextClear" data-kind="${kind}"><span>删掉</span></button>`
     :`<button class="btn sec sm" data-act="nextEdit" data-kind="${kind}"><span>手动预存</span></button>`;
   const body=f
-    ?`<p class="hint"><span>${esc(f.start)} → ${esc(f.end)}</span>　<span class="tag ${NEXT.source[kind]==='notice'?'same':'keep'}">${NEXT.source[kind]==='notice'?'来自官方公告':'自己填的'}</span></p>
-    <table class="ftab"><thead><tr><th>池名</th><th>五星</th><th>四星</th></tr></thead><tbody>${f.pools.map((p,i)=>`<tr><td class="k"><span>${esc(p.name)}</span></td><td><span>${esc(p.five)}</span></td><td><span${i?' class="na"':''}>${i?'同上':esc(f.four.join(' / '))}</span></td></tr>`).join('')}</tbody></table>
-    <p class="hint">到点以后，线上这一期过期了，无人值守开着就会自动换上；也可以现在就点「换成这一期」。</p>`
-    :`<div class="empty"><span>还没预存。官方公告要等开池前一天才发，到时点「去官方公告找」会自动填进来；想现在就备好，点「手动预存」自己填。</span></div>`;
+    ?`<p class="hint"><span>${f.start?esc(f.start):'开始时间还没填'} → ${f.end?esc(f.end):'结束时间还没公布'}</span>　<span class="tag ${NEXT.source[kind]==='notice'?'same':'keep'}">${NEXT.source[kind]==='notice'?'来自官方公告':'自己填的'}</span></p>
+    <table class="ftab"><thead><tr><th>池名</th><th>五星</th><th>四星</th></tr></thead><tbody>${f.pools.map((p,i)=>`<tr><td class="k"><span>${cell(p.name)}</span></td><td><span>${cell(p.five)}</span></td><td><span${i?' class="na"':''}>${i?'同上':f.four.map(x=>x?esc(x):'—').join(' / ')}</span></td></tr>`).join('')}</tbody></table>
+    ${lack.length?`<p class="hint"><span class="tag dif">还缺 ${esc(lack.join('、'))}</span>　<span>补齐之前不会拿去换期。官方公告开池前一天发出来，点「去官方公告找」会自动补齐。</span></p>`:`<p class="hint">到点以后，线上这一期过期了，无人值守开着就会自动换上；也可以现在就点「换成这一期」。</p>`}`
+    :`<div class="empty"><span>还没预存。前瞻出来以后点「手动预存」把已知的填上，没公布的留空；官方公告开池前一天发出来，点「去官方公告找」会自动补齐。</span></div>`;
   return `<div class="panel mt16"><div class="panel-h"><span class="panel-t">下一期预存</span><button class="btn ghost sm" data-act="nextCheck" data-kind="${kind}"><span>去官方公告找</span></button>${btns}</div><div class="panel-b">${body}${NEXT.warnings.length?`<p class="hint"><span class="tag dif">${esc(NEXT.warnings.join('；'))}</span></p>`:''}</div></div>`;
 }
 function renderPool(kind){
@@ -127,7 +127,7 @@ function autoPanel(){
 function renderSet(){
   $('#view-set').innerHTML=`<div class="set">
     ${LIVE.accountPanel()}
-    <div class="panel"><div class="panel-h"><span class="panel-t">数据源</span></div><div class="panel-b"><dl class="kv wide"><dt>常驻活动</dt><dd>encore.moe 数据站</dd><dt>卡池、版本活动、活动日历、背景图</dt><dd>库街区官方 WIKI（wiki.kurobbs.com）</dd><dt>下一期卡池预存</dt><dd>官方游戏内公告（开池前一天发布）</dd></dl></div></div>
+    <div class="panel"><div class="panel-h"><span class="panel-t">数据源</span></div><div class="panel-b"><dl class="kv wide"><dt>常驻活动</dt><dd>encore.moe 数据站</dd><dt>卡池、版本活动、活动日历、背景图</dt><dd>库街区官方 WIKI（wiki.kurobbs.com）</dd><dt>下一期卡池预存</dt><dd>官方游戏内公告（开池前一天发布）；前瞻出来以后没公布的可以先自己填</dd></dl></div></div>
     ${updatePanel()}
     ${autoPanel()}
     <div class="panel span2"><div class="panel-h"><span class="panel-t">关于</span></div><div class="panel-b"><dl class="kv row"><dt>版本</dt><dd>${esc(LIVE.version)}</dd><dt>贴图</dt><dd>鸣潮解包 UI，版权归库洛游戏所有</dd></dl></div></div>

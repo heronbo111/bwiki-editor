@@ -99,6 +99,17 @@ function nextFields(kind){
   const p=NEXT[kind];if(!p)return null;
   return{start:slashTime(p.start),end:slashTime(p.end),pools:p.pools.map(x=>({name:kind==='role'?x.title:x.five,five:x.five})),four:p.four.slice()};
 }
+/* 预存的下一期还缺什么；齐了返回空。武器池的池名就是武器名，所以只看五星 */
+function nextMissing(kind){
+  const f=nextFields(kind);if(!f)return [];
+  const out=[];
+  if(!f.start)out.push('开始时间');
+  if(!f.end)out.push('结束时间');
+  if(kind==='role'&&f.pools.some(p=>!p.name))out.push('池名');
+  if(f.pools.some(p=>!p.five))out.push('五星');
+  if(f.four.some(x=>!x))out.push('四星');
+  return out;
+}
 /* 线上页面和库街区逐项比 */
 function poolCmp(kind){
   const f=srcFields(kind);if(!f)return null;
@@ -179,7 +190,14 @@ function nodes(){
     const mm=r.name.match(/「(.+?)」/),nm=mm?mm[1]:r.name,k=(r.en<NOW?'p':'u')+r.en.toDateString();
     if(byDay[k])byDay[k].nm.push(nm);else{byDay[k]={en:r.en,nm:[nm],sub:'活动'};(r.en<NOW?past:up).push(byDay[k])}
   }
-  for(const kind of ['role','weapon']){const en=parseT(pool(kind).UP结束时间);if(en)push(en,kind==='role'?'角色轮换池':'武器轮换池','唤取')}
+  for(const kind of ['role','weapon']){
+    const en=parseT(pool(kind).UP结束时间);if(en)push(en,kind==='role'?'角色轮换池':'武器轮换池','唤取');
+    const nx=nextFields(kind),st=nx&&parseT(nx.start);
+    if(st){
+      const lack=nextMissing(kind),five=nx.pools.map(p=>p.five).filter(Boolean).join(' / ');
+      push(st,kind==='role'?'下一期角色池开池':'下一期武器池开池',lack.length?`已预存，还缺${lack.join('、')}`:`已预存：${five}`);
+    }
+  }
   const fix=n=>{const g=Array.isArray(n.nm);return{en:n.en,nm:g?(n.nm.length>1?`${n.nm.length} 条活动同一天结束`:n.nm[0]):n.nm,sub:g?n.nm.join('、'):n.sub}};
   up.sort((a,b)=>a.en-b.en);past.sort((a,b)=>b.en-a.en);
   return [...up.map(fix),...past.filter(n=>NOW-n.en<15*864e5).map(fix)];

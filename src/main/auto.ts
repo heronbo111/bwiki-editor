@@ -119,9 +119,9 @@ const WAITING = /等它更新|没给新一期|没提交成|还缺|没取到/;
 async function syncPool(kind: PoolKind, kuro: KuroData, dryRun: boolean): Promise<string> {
   const label = `${poolLabel(kind)}轮换池`;
   const title = POOL_PAGES[kind];
-  // 库街区还没挂出新一期时，用预存的下一期；预存也没有就用官方公告里已经开池的这一期
+  // 库街区还没挂出新一期时，用预存的下一期（得字段齐了才用）；预存也没有就用官方公告里已经开池的这一期
   const pre = nextpool.load()[kind];
-  const from = kuro[kind] && !kuro[kind].ended ? '库街区' : nextpool.started(pre) ? '预存' : '官方公告';
+  const from = kuro[kind] && !kuro[kind].ended ? '库街区' : nextpool.usable(pre) ? '预存' : '官方公告';
   const src =
     from === '库街区'
       ? kuro[kind]

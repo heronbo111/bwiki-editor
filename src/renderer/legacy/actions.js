@@ -148,14 +148,23 @@ function poolPreview(t){
   s+='\n';for(let j=0;j<3;j++)s+=`|${v.k4}${j+1}=${f.four[j]}\n`;
   openDiff(v.key,s+'}}','更新'+(kind==='role'?'角色':'武器')+'唤取：'+f.pools.map(p=>p.five).join(' / '));
 }
+/* 预存的表单读出来：前瞻阶段没公布的可以留空，时间写不对才提示一声返回空 */
+function nextFormRead(){
+  const f={start:$('#f-start').value.trim(),end:$('#f-end').value.trim(),pools:[1,2,3].map(i=>({i,name:$('#f-name'+i).value.trim(),five:$('#f-five'+i).value.trim()})),four:[0,1,2].map(j=>$('#f-four'+j).value.trim())};
+  if(f.start&&!parseT(f.start))return toast('开始时间填得不对，照这个写：2026/12/22 10:00');
+  if(f.end&&!parseT(f.end))return toast('结束时间填得不对，照这个写：2027/1/13 11:59');
+  if(f.start&&f.end&&parseT(f.end)<=parseT(f.start))return toast('结束时间要晚于开始时间');
+  if(!f.start&&f.pools.every(p=>!p.five))return toast('至少填上开始时间或者五星');
+  return f;
+}
 /* 预存下一期：填好存本机，到点换期时用 */
 function openNextEdit(kind){
   const f=nextFields(kind),v=f||{start:'',end:'',pools:[1,2,3].map(i=>({i,name:'',five:''})),four:['','','']};
   const foot=`<button class="btn ghost" data-act="closeDrawer"><span>取消</span></button><button class="btn pri" data-act="nextSave" data-kind="${kind}"><i class="ico i-save"></i><span>存进预存</span></button>`;
-  openDrawer('预存下一期'+(kind==='role'?'角色':'武器')+'唤取',poolForm(kind,v),foot);
+  openDrawer('预存下一期'+(kind==='role'?'角色':'武器')+'唤取',`<p class="hint">没公布的可以留空，官方公告出来以后会自动补齐。</p>`+poolForm(kind,v),foot);
 }
 async function nextSave(t){
-  const kind=t.dataset.kind,f=poolFormRead();
+  const kind=t.dataset.kind,f=nextFormRead();
   if(!f)return;
   try{
     keepNext(await LIVE.nextSet(kind,{start:f.start,end:f.end,pools:f.pools.map(p=>({title:p.name,five:p.five})),four:f.four}));
@@ -166,6 +175,8 @@ async function nextSave(t){
 async function nextFill(t){
   const kind=t.dataset.kind,f=nextFields(kind),page=S.pages[kind==='role'?P_ROLE:P_WPN];
   if(!f)return toast('还没有预存下一期');
+  const lack=nextMissing(kind);
+  if(lack.length)return toast('预存还缺 '+lack.join('、')+'，补齐了才能换');
   try{
     const text=await LIVE.poolText(kind,page.text,f);
     openDiff(page.key,text,`更新${kind==='role'?'角色':'武器'}唤取：${f.pools.map(p=>p.five).join(' / ')}（预存）`);
@@ -327,8 +338,8 @@ const ACT={
     const kind=t.dataset.kind;t.disabled=true;
     try{
       keepNext(await LIVE.nextRefresh(KURO));
-      const f=nextFields(kind);
-      toast(NEXT.warnings.length?NEXT.warnings.join('；'):NEXT.source[kind]==='notice'?`找到了下一期：${f.pools.map(p=>p.five).join(' / ')}`:f?'官方公告里还没有下一期，先用着你预存的':'官方公告里还没有下一期，开池前一天才发');
+      const f=nextFields(kind),lack=nextMissing(kind);
+      toast(NEXT.warnings.length?NEXT.warnings.join('；'):NEXT.source[kind]==='notice'?`找到了下一期：${f.pools.map(p=>p.five).join(' / ')}`:f?(lack.length?`官方公告里还没有下一期，预存还缺${lack.join('、')}`:'官方公告里还没有下一期，先用着你预存的'):'官方公告里还没有下一期，开池前一天才发');
     }catch(e){toast(e.message)}
     finally{t.disabled=false;renderPool(kind)}
   },

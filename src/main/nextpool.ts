@@ -1,4 +1,5 @@
 // 下一期卡池的预存：存在本机，线上换期时直接拿来用。
+// 前瞻刚出来的时候四星和结束时间常常还没公布，所以预存允许缺东西；缺着的到点不会拿去换期，等官方公告补齐。
 import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,21 +40,32 @@ function normTime(s: unknown, label: string): string {
   return `${m[1]}-${pad(m[2])}-${pad(m[3])} ${pad(m[4] ?? 0)}:${pad(m[5] ?? 0)}`;
 }
 
-// 存盘里的这一期要是缺东西就不算
+// 池子凑成三个，缺的补空
+function threePools(list: any): { title: string; five: string }[] {
+  const out = (Array.isArray(list) ? list : []).slice(0, 3).map((x: any) => ({
+    title: String(x?.title ?? '').trim(),
+    five: String(x?.five ?? '').trim(),
+  }));
+  while (out.length < 3) out.push({ title: '', five: '' });
+  return out;
+}
+
+// 四星凑成三个，缺的补空
+function threeFour(list: any): string[] {
+  const out = (Array.isArray(list) ? list : []).slice(0, 3).map((x: any) => String(x ?? '').trim());
+  while (out.length < 3) out.push('');
+  return out;
+}
+
+// 存盘里的这一期；一个字段都没填的不算预存
 function cleanPeriod(p: any): PoolPeriod | null {
   if (!p || typeof p !== 'object') return null;
   const start = String(p.start ?? '').trim();
   const end = String(p.end ?? '').trim();
-  const pools: { title: string; five: string }[] = [];
-  for (const x of Array.isArray(p.pools) ? p.pools : []) {
-    pools.push({ title: String(x?.title ?? '').trim(), five: String(x?.five ?? '').trim() });
-  }
-  const four: string[] = [];
-  for (const x of Array.isArray(p.four) ? p.four : []) four.push(String(x ?? '').trim());
-  if (!beijingMs(start) || !beijingMs(end)) return null;
-  if (pools.length !== 3 || pools.some((x) => !x.title || !x.five)) return null;
-  if (four.length !== 3 || four.some((x) => !x)) return null;
-  return { start, end, pools, four, ended: beijingMs(end) <= Date.now() };
+  const pools = threePools(p.pools);
+  const four = threeFour(p.four);
+  if (!start && !end && pools.every((x) => !x.title && !x.five) && four.every((x) => !x)) return null;
+  return { start, end, pools, four, ended: !!beijingMs(end) && beijingMs(end) <= Date.now() };
 }
 
 export function load(): NextPools {
@@ -92,27 +104,36 @@ function drop(st: NextPools, kind: PoolKind): void {
   st.savedAt[kind] = '';
 }
 
-// 这一期到点了没有：开始时间到了、还没结束
-export function started(p: PoolPeriod | null, now = Date.now()): boolean {
-  return !!p && beijingMs(p.start) <= now && beijingMs(p.end) > now;
+// 这一期还缺什么；齐了返回空
+export function missing(p: PoolPeriod | null): string[] {
+  if (!p) return ['全部'];
+  const out: string[] = [];
+  if (!beijingMs(p.start)) out.push('开始时间');
+  if (!beijingMs(p.end)) out.push('结束时间');
+  if (p.pools.some((x) => !x.title)) out.push('池名');
+  if (p.pools.some((x) => !x.five)) out.push('五星');
+  if (p.four.some((x) => !x)) out.push('四星');
+  return out;
 }
 
-// 手动预存：页面那边把填的字段原样交过来
+export const complete = (p: PoolPeriod | null): boolean => !!p && missing(p).length === 0;
+
+// 到点了、还没结束、字段也齐了：这样的预存才能拿去换期
+export function usable(p: PoolPeriod | null, now = Date.now()): boolean {
+  return complete(p) && beijingMs(p!.start) <= now && beijingMs(p!.end) > now;
+}
+
+// 手动预存：页面那边把填的字段原样交过来，没公布的部分可以留空
 export function set(kind: PoolKind, input: NextInput): NextPools {
   if (!KINDS.includes(kind)) throw new Error('只有角色池和武器池能预存');
-  const start = normTime(input?.start, '开始时间');
-  const end = normTime(input?.end, '结束时间');
-  if (beijingMs(end) <= beijingMs(start)) throw new Error('结束时间要晚于开始时间');
-  const pools: { title: string; five: string }[] = (input?.pools ?? []).map((p) => ({
-    title: String(p?.title ?? '').trim(),
-    five: String(p?.five ?? '').trim(),
-  }));
-  const four: string[] = (input?.four ?? []).map((x) => String(x ?? '').trim());
-  if (pools.length !== 3 || pools.some((p) => !p.title || !p.five) || four.length !== 3 || four.some((x) => !x)) {
-    throw new Error('三个池子的池名、五星和三个四星都要填');
-  }
+  const start = String(input?.start ?? '').trim() ? normTime(input.start, '开始时间') : '';
+  const end = String(input?.end ?? '').trim() ? normTime(input.end, '结束时间') : '';
+  if (start && end && beijingMs(end) <= beijingMs(start)) throw new Error('结束时间要晚于开始时间');
+  const pools = threePools(input?.pools);
+  const four = threeFour(input?.four);
+  if (!start && pools.every((x) => !x.five)) throw new Error('至少填上开始时间或者五星');
   const st = load();
-  st[kind] = { start, end, pools, four, ended: beijingMs(end) <= Date.now() };
+  st[kind] = { start, end, pools, four, ended: !!beijingMs(end) && beijingMs(end) <= Date.now() };
   st.source[kind] = 'manual';
   st.savedAt[kind] = new Date().toISOString();
   save(st);
@@ -135,7 +156,8 @@ export async function refresh(kuro?: KuroData | null): Promise<NextView> {
     const mine = st[kind];
     if (!mine) continue;
     const cur = kuro?.[kind] && !kuro[kind].ended ? kuro[kind] : null;
-    if (beijingMs(mine.end) <= now || (cur && cur.start === mine.start)) drop(st, kind);
+    const over = !!beijingMs(mine.end) && beijingMs(mine.end) <= now;
+    if (over || (cur && cur.start === mine.start)) drop(st, kind);
   }
   save(st);
   let warnings: string[] = [];

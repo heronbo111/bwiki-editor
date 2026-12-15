@@ -5,6 +5,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 本文件记录本项目的更新，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.2] - 2026-12-15
+
+### English
+
+- Added: the installer has its own pages in the app's style. It asks where to install, shows the progress, says when it is done, and the uninstaller uses the same look.
+- Added: an ended permanent activity can be brought up to date from the data station with one button.
+- Changed: the app no longer pops up a note about where its data comes from when it starts.
+- Changed: the check-done message now reads "检测完毕，常驻活动均为最新版本，目前待办事项 0 条" or "检测完毕，常驻活动存在差异版本，目前待办事项 N 条".
+- Changed: the next period pre-store accepts a period that is not fully known yet. What the preview has already shown can be filled in and the rest left empty; the official notice fills the gaps when it comes out. A period with gaps is not used for a switch.
+- Added: the milestones on the overview show when the next character and weapon pools open, together with what has been stored for them.
+- Changed: the update switches can be flipped in a development run too.
+
+### 中文
+
+- 新增：安装器有自己的页面，样子跟软件一致。装的时候能选位置、能看到进度、装完有提示，卸载也用同一套外观。
+- 新增：常驻活动过期了，点一下就能从数据站更新到最新。
+- 调整：启动时不再弹数据来源的提醒。
+- 调整：检测完成的提示改成「检测完毕，常驻活动均为最新版本，目前待办事项 0 条」，有出入时是「检测完毕，常驻活动存在差异版本，目前待办事项 N 条」。
+- 调整：下一期预存允许缺东西。前瞻里已经爆出来的先填上，没公布的留空，官方公告发出来再自动补齐；没补齐的预存不会拿去换期。
+- 新增：总览页的近期节点里能看到下一期角色池、武器池什么时候开，以及已经预存了什么。
+- 调整：开发运行时也能拨自动更新的开关。
+
 ## [0.1.1] - 2026-12-14
 
 ### English
@@ -57,5 +79,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 轮换池和活动日历的无人值守换期。
 - 背景轮播：自带壁纸，新角色海报自动加入。
 
+[0.1.2]: https://github.com/heronbo111/bwiki-editor/releases/tag/v0.1.2
 [0.1.1]: https://github.com/heronbo111/bwiki-editor/releases/tag/v0.1.1
 [0.1.0]: https://github.com/heronbo111/bwiki-editor/releases/tag/v0.1.0
